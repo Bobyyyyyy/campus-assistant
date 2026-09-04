@@ -16,3 +16,4 @@ app = FastAPI(title="Campus Assistant API")
 app.include_router(poi.router)
 
 
+    

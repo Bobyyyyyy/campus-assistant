@@ -8,3 +8,8 @@ class POI(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String, nullable=False)
+    category = Column(String, nullable=False, index=True)
+    address = Column(String)         
+    description = Column(Text)
+    hours = Column(JSON)
+    geom = Column(Geography(geometry_type="POINT", srid=4326), nullable=False)
