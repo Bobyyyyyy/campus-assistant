@@ -2,7 +2,10 @@ from fastapi import FastAPI
 from sqlalchemy import text
 from database import Base, engine
 from models.poi import POI
-from routers import poi
+from models.event import Event
+from models.user import User
+from models.calendar_event import CalendarEvent
+from routers import poi, user, event
 
 Base.metadata.create_all(bind=engine)
 
@@ -14,6 +17,7 @@ Base.metadata.create_all(bind=engine)
 app = FastAPI(title="Campus Assistant API")
 
 app.include_router(poi.router)
-
+app.include_router(user.router)
+app.include_router(event.router)
 
     

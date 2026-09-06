@@ -7,12 +7,11 @@ export type POI = {
   address: string | null;
   lat: number;
   lon: number;
+  hidden: boolean;
 };
 
 export async function getAllPOIs(): Promise<POI[]> {
-  const url = `${API_BASE}/poi/getall`;
-  console.log("Fetching URL:", url);
-  const res = await fetch(url);
+  const res = await fetch(`${API_BASE}/poi/getall`);
   if (!res.ok) {
     throw new Error(`Request failed: ${res.status}`);
   }

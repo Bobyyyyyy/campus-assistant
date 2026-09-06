@@ -4,57 +4,49 @@ from models.poi import POI
 
 
 SYNTHETIC_HOURS = {
-    "self_service": { 
-        "mon": [["11:45", "14:30"], ["18:45", "21:00"]],
-        "tue": [["11:45", "14:30"], ["18:45", "21:00"]],
-        "wed": [["11:45", "14:30"], ["18:45", "21:00"]],
-        "thu": [["11:45", "14:30"], ["18:45", "21:00"]],
-        "fri": [["11:45", "14:30"], ["18:45", "21:00"]],
-        "sat": [["11:45", "14:30"]],
+    "ristorazione": {  # bars, canteens, restaurants: lunch and dinner slots
+        "mon": [["07:30", "15:00"], ["18:30", "21:00"]],
+        "tue": [["07:30", "15:00"], ["18:30", "21:00"]],
+        "wed": [["07:30", "15:00"], ["18:30", "21:00"]],
+        "thu": [["07:30", "15:00"], ["18:30", "21:00"]],
+        "fri": [["07:30", "15:00"], ["18:30", "21:00"]],
+        "sat": [["07:30", "15:00"]],
         "sun": [],
     },
-    "restaurant": {  
-        "mon": [["12:00", "15:00"], ["19:00", "23:00"]],
-        "tue": [["12:00", "15:00"], ["19:00", "23:00"]],
-        "wed": [["12:00", "15:00"], ["19:00", "23:00"]],
-        "thu": [["12:00", "15:00"], ["19:00", "23:00"]],
-        "fri": [["12:00", "15:00"], ["19:00", "23:30"]],
-        "sat": [["12:00", "15:00"], ["19:00", "23:30"]],
-        "sun": [["12:00", "15:00"]],
-    },
-    "bar": { 
-        "mon": [["07:00", "20:00"]],
-        "tue": [["07:00", "20:00"]],
-        "wed": [["07:00", "20:00"]],
-        "thu": [["07:00", "20:00"]],
-        "fri": [["07:00", "20:00"]],
-        "sat": [["07:30", "14:00"]],
+    "unibo": {  # offices/departments: standard working hours, weekdays only
+        "mon": [["08:30", "17:30"]],
+        "tue": [["08:30", "17:30"]],
+        "wed": [["08:30", "17:30"]],
+        "thu": [["08:30", "17:30"]],
+        "fri": [["08:30", "14:00"]],
+        "sat": [],
         "sun": [],
     },
-    "meal_space": { 
-        "mon": [["08:00", "22:00"]],
-        "tue": [["08:00", "22:00"]],
-        "wed": [["08:00", "22:00"]],
-        "thu": [["08:00", "22:00"]],
-        "fri": [["08:00", "22:00"]],
-        "sat": [["08:00", "22:00"]],
-        "sun": [["08:00", "22:00"]],
+    "museo": {  # museums: daytime, closed Mondays (common for museums)
+        "mon": [],
+        "tue": [["10:00", "18:00"]],
+        "wed": [["10:00", "18:00"]],
+        "thu": [["10:00", "18:00"]],
+        "fri": [["10:00", "18:00"]],
+        "sat": [["10:00", "19:00"]],
+        "sun": [["10:00", "19:00"]],
     },
 }
 
 
 def hours_from_category(category: str):
+    """Return synthetic opening hours for a category.
+    Fontanelle have no hours (always accessible) -> returns None."""
     c = category.lower()
-    if "spazio" in c or "consumazione" in c:
-        return SYNTHETIC_HOURS["meal_space"]
-    if "self service" in c or "mensa" in c:
-        return SYNTHETIC_HOURS["self_service"]
-    if "ristorante" in c or "pizzeria" in c:
-        return SYNTHETIC_HOURS["restaurant"]
-    if "bar" in c:
-        return SYNTHETIC_HOURS["bar"]
-    return SYNTHETIC_HOURS["bar"]
-
+    if "fontanella" in c:
+        return SYNTHETIC_HOURS["unibo"]
+    if "ristorazione" in c:
+        return SYNTHETIC_HOURS["ristorazione"]
+    if "unibo" in c:
+        return SYNTHETIC_HOURS["unibo"]
+    if "museo" in c:
+        return SYNTHETIC_HOURS["museo"]
+    return None  # unknown category: no hours
 
 def seed_from_csv(path: str):
     db = SessionLocal()
@@ -91,4 +83,4 @@ def seed_from_csv(path: str):
 
 
 if __name__ == "__main__":
-    seed_from_csv("./data/punti_ristoro_bologna.csv")
+    seed_from_csv("./data/starting_db.csv")

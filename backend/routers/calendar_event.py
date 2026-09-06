@@ -1,0 +1,84 @@
+from datetime import datetime
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+from database import get_db
+from models.calendar_event import CalendarEvent
+from models.user import User
+
+router = APIRouter(prefix="/calendar", tags=["calendar"])
+
+
+class CalendarEventCreate(BaseModel):
+    user_id: int
+    title: str
+    room: str | None = None
+    poi_id: int | None = None
+    start_time: datetime
+    end_time: datetime | None = None
+
+
+@router.post("/")
+def create_event(payload: CalendarEventCreate, db: Session = Depends(get_db)):
+    user = db.query(User).filter(User.id == payload.user_id).first()
+    if user is None:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    event = CalendarEvent(
+        user_id=payload.user_id,
+        title=payload.title,
+        room=payload.room,
+        poi_id=payload.poi_id,
+        start_time=payload.start_time,
+        end_time=payload.end_time,
+    )
+    db.add(event)
+    db.commit()
+    db.refresh(event)
+    return {"id": event.id}
+
+
+@router.get("/user/{user_id}")
+def list_events(user_id: int, db: Session = Depends(get_db)):
+    events = (
+        db.query(CalendarEvent)
+        .filter(CalendarEvent.user_id == user_id)
+        .order_by(CalendarEvent.start_time.asc())
+        .all()
+    )
+    return [
+        {
+            "id": e.id,
+            "title": e.title,
+            "room": e.room,
+            "poi_id": e.poi_id,
+            "start_time": e.start_time,
+            "end_time": e.end_time,
+        }
+        for e in events
+    ]
+
+
+@router.get("/user/{user_id}/next")
+def next_event(user_id: int, db: Session = Depends(get_db)):
+    """Return the user's next upcoming event, including the building's
+    coordinates
+    """
+    query = text("""
+        SELECT c.id, c.title, c.room, c.poi_id,
+               c.start_time, c.end_time,
+               p.name AS poi_name,
+               ST_Y(p.geom::geometry) AS lat,
+               ST_X(p.geom::geometry) AS lon
+        FROM calendar_events c
+        LEFT JOIN poi p ON c.poi_id = p.id
+        WHERE c.user_id = :user_id
+          AND c.start_time > :now
+        ORDER BY c.start_time ASC
+        LIMIT 1
+    """)
+    row = db.execute(query, {"user_id": user_id, "now": datetime.now()}).mappings().first()
+    if row is None:
+        return None  
+    return dict(row)
