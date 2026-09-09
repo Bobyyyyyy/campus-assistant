@@ -7,7 +7,7 @@ class Event(Base):
     __tablename__ = "events"
 
     id = Column(Integer, primary_key=True, index=True)
-    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    user_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
     event_type = Column(String, nullable=False)   # "suggestion_shown", "poi_selected", 
     poi_id = Column(Integer, ForeignKey("poi.id"), nullable=True)
     reason = Column(String, nullable=True)         # "nearby", "open", "preferred_category"

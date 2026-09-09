@@ -9,7 +9,7 @@ from utils import EventType, Reason
 router = APIRouter(prefix="/events", tags=["events"])
 
 class EventCreate(BaseModel):
-    user_id: int
+    user_id: str
     event_type: EventType
     poi_id: int | None = None
     reason: Reason | None = None
@@ -38,7 +38,7 @@ def create_event(payload: EventCreate, db: Session = Depends(get_db)):
 
 
 @router.get("/user/{user_id}")
-def get_user_history(user_id: int, db: Session = Depends(get_db)):
+def get_user_history(user_id: str, db: Session = Depends(get_db)):
     events = (
         db.query(Event)
         .filter(Event.user_id == user_id)

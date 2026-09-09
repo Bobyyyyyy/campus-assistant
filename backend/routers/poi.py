@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, HTTPException
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 from database import get_db
@@ -102,3 +102,16 @@ def poi_nearby(
 
     return results
 
+@router.get("/{poi_id}")
+def get_poi(poi_id: int, db: Session = Depends(get_db)):
+    query = text("""
+        SELECT id, name, category, address, hours, hidden,
+               ST_Y(geom::geometry) AS lat,
+               ST_X(geom::geometry) AS lon
+        FROM poi
+        WHERE id = :poi_id
+    """)
+    row = db.execute(query, {"poi_id": poi_id}).mappings().first()
+    if row is None:
+        raise HTTPException(status_code=404, detail="POI not found")
+    return dict(row)

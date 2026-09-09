@@ -9,9 +9,8 @@ from models.user import User
 
 router = APIRouter(prefix="/calendar", tags=["calendar"])
 
-
 class CalendarEventCreate(BaseModel):
-    user_id: int
+    user_id: str
     title: str
     room: str | None = None
     poi_id: int | None = None
@@ -40,7 +39,7 @@ def create_event(payload: CalendarEventCreate, db: Session = Depends(get_db)):
 
 
 @router.get("/user/{user_id}")
-def list_events(user_id: int, db: Session = Depends(get_db)):
+def list_events(user_id: str, db: Session = Depends(get_db)):
     events = (
         db.query(CalendarEvent)
         .filter(CalendarEvent.user_id == user_id)
@@ -61,7 +60,7 @@ def list_events(user_id: int, db: Session = Depends(get_db)):
 
 
 @router.get("/user/{user_id}/next")
-def next_event(user_id: int, db: Session = Depends(get_db)):
+def next_event(user_id: str, db: Session = Depends(get_db)):
     """Return the user's next upcoming event, including the building's
     coordinates
     """
