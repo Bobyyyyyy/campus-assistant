@@ -74,11 +74,13 @@ def poi_nearby(
     lat: float = Query(..., description="User latitude"),
     lon: float = Query(..., description="User longitude"),
     radius: float = Query(1000, description="Search radius in meters"),
+    preferred_category: str | None = Query(None, description="User's preferred category"),
     db: Session = Depends(get_db),
 ):
     """
-    Return nearby POIs ranked by relevance: open POIs first, then by
-    distance from the user's location. Each POI includes an `open_now` flag.
+    Return nearby POIs ranked by relevance.
+    Relevance tiers (in order): preferred category first, then open POIs,
+    then by ascending distance.
     """
     query = text("""
         SELECT id, name, category, address, hours,
@@ -96,9 +98,26 @@ def poi_nearby(
     for r in rows:
         d = dict(r)
         d["open_now"] = is_open_now(r["hours"])
-        results.append(d)   
+        # Is this POI in the user's preferred category?
+        d["is_preferred"] = (
+            preferred_category is not None and r["category"] == preferred_category
+        )
+       
+        reasons = []
+        if d["is_preferred"]:
+            reasons.append("preferred_category")
+        if d["open_now"]:
+            reasons.append("open")
+        reasons.append("nearby")
+        d["reason"] = reasons[0] 
+        results.append(d)
 
-    results.sort(key=lambda p: (not p["open_now"], p["distance_m"]))
+    # Three-tier ordering: preferred first, then open, then by distance
+    results.sort(key=lambda p: (
+        not p["is_preferred"],   # preferred category first
+        not p["open_now"],       # open before closed
+        p["distance_m"],         # nearest first
+    ))
 
     return results
 

@@ -3,6 +3,7 @@ import { createUser } from "./api";
 
 const USER_ID_KEY = "userId";
 const USER_NAME_KEY = "userName";
+const PREF_CATEGORY_KEY = "preferredCategory";
 
 export async function getSavedUser(): Promise<{ id: string; name: string } | null> {
   const id = await AsyncStorage.getItem(USER_ID_KEY);
@@ -25,4 +26,16 @@ export async function clearUser(): Promise<void> {
 
 export async function clearAllStorage(): Promise<void> {
   await AsyncStorage.clear();
+}
+
+export async function savePreferredCategory(category: string | null): Promise<void> {
+  if (category === null) {
+    await AsyncStorage.removeItem(PREF_CATEGORY_KEY);
+  } else {
+    await AsyncStorage.setItem(PREF_CATEGORY_KEY, category);
+  }
+}
+
+export async function getPreferredCategory(): Promise<string | null> {
+  return AsyncStorage.getItem(PREF_CATEGORY_KEY);
 }

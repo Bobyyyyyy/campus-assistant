@@ -18,7 +18,7 @@ export default function RootLayout() {
     })
     .catch((err) => {
       console.log("getSavedUser ERROR:", err);
-      setChecking(false);  // importante: sblocca comunque
+      setChecking(false);  
     });
 }, []);
 
@@ -42,6 +42,10 @@ export default function RootLayout() {
       <Stack.Screen name="index" />
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="poi-detail" />
+      <Stack.Screen name="nearby" />
+      <Stack.Screen name="add-event" />
+      
+
       
     </Stack>
   );

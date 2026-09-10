@@ -3,7 +3,6 @@ import { View, Text, ScrollView, StyleSheet, ActivityIndicator, TouchableOpacity
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { getPOI, POIDetail } from "../src/services/api";
 
-// Day keys in order, with Italian labels for display
 const DAYS: { key: string; label: string }[] = [
   { key: "mon", label: "Lunedì" },
   { key: "tue", label: "Martedì" },
@@ -14,7 +13,6 @@ const DAYS: { key: string; label: string }[] = [
   { key: "sun", label: "Domenica" },
 ];
 
-// Format a day's slots into a readable string, e.g. "09:00–14:30, 18:45–21:00"
 function formatSlots(slots: [string, string][] | undefined): string {
   if (!slots || slots.length === 0) return "Chiuso";
   return slots.map(([open, close]) => `${open}–${close}`).join(", ");

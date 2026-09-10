@@ -24,6 +24,22 @@ export type POIDetail = {
   lon: number;
 };
 
+export type NearbyPOI = POI & {
+  distance_m: number;
+  open_now: boolean;
+  is_preferred: boolean;
+  reason: string;
+};
+
+export type CalendarEvent = {
+  id: number;
+  title: string;
+  room: string | null;
+  poi_id: number | null;
+  start_time: string;
+  end_time: string | null;
+};
+
 export async function getPOI(id: string): Promise<POIDetail> {
   const res = await fetch(`${API_BASE}/poi/${id}`);
   if (!res.ok) throw new Error(`Request failed: ${res.status}`);
@@ -44,4 +60,48 @@ export async function createUser(name: string): Promise<string> {
   if (!res.ok) throw new Error(`Request failed: ${res.status}`);
   const data = await res.json();
   return data.id;
+}
+
+export async function updatePreferredCategory(userId: string, category: string | null): Promise<void> {
+  const res = await fetch(`${API_BASE}/users/${userId}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ preferred_category: category }),
+  });
+  if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+}
+
+
+export async function getNearby(
+  lat: number, lon: number, preferredCategory: string | null
+): Promise<NearbyPOI[]> {
+  let url = `${API_BASE}/poi/nearby?lat=${lat}&lon=${lon}&radius=1000`;
+  if (preferredCategory) url += `&preferred_category=${preferredCategory}`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+  return res.json();
+}
+
+
+export async function getCalendarEvents(userId: string): Promise<CalendarEvent[]> {
+  const res = await fetch(`${API_BASE}/calendar/user/${userId}`);
+  if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+  return res.json();
+}
+
+export async function createCalendarEvent(event: {
+  user_id: string;
+  title: string;
+  room: string | null;
+  poi_id: number | null;
+  start_time: string;
+  end_time: string | null;
+}): Promise<{ id: number }> {
+  const res = await fetch(`${API_BASE}/calendar/`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(event),
+  });
+  if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+  return res.json();
 }
