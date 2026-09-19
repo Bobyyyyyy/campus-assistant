@@ -1,15 +1,38 @@
 from fastapi import APIRouter, Depends, Query, HTTPException
+from pydantic import BaseModel
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from database import get_db
-from utils import is_open_now
+from models.poi import POI
+from utils import Category, is_open_now
 
 router = APIRouter(prefix="/poi", tags=["poi"])
+
+
+class POICreate(BaseModel):
+    name: str
+    category: Category
+    address: str | None = None
+    hours: dict | None = None
+    lat: float
+    lon: float
+    hidden: bool = False
+
+
+class POIUpdate(BaseModel):
+    name: str | None = None
+    category: Category | None = None
+    address: str | None = None
+    hours: dict | None = None
+    lat: float | None = None
+    lon: float | None = None
+    hidden: bool | None = None
 
 @router.get("/getall")
 def get_all_pois(db: Session = Depends(get_db)):
     query = text("""
-        SELECT id, name, category, address, hidden,
+        SELECT id, name, category, address, hidden, hours,
                ST_Y(geom::geometry) AS lat,
                ST_X(geom::geometry) AS lon
         FROM poi
@@ -24,7 +47,7 @@ def get_pois_by_category(
     db: Session = Depends(get_db),
 ):
     query = text("""
-        SELECT id, name, category, address,
+        SELECT id, name, category, address, hidden,
                ST_Y(geom::geometry) AS lat,
                ST_X(geom::geometry) AS lon
         FROM poi
@@ -41,7 +64,7 @@ def get_pois_by_name(
     db: Session = Depends(get_db),
 ):
     query = text("""
-        SELECT id, name, category, address,
+        SELECT id, name, category, address, hidden,
                ST_Y(geom::geometry) AS lat,
                ST_X(geom::geometry) AS lon
         FROM poi
@@ -58,7 +81,7 @@ def get_pois_by_address(
     db: Session = Depends(get_db),
 ):
     query = text("""
-        SELECT id, name, category, address,
+        SELECT id, name, category, address, hidden,
                ST_Y(geom::geometry) AS lat,
                ST_X(geom::geometry) AS lon
         FROM poi
@@ -120,6 +143,64 @@ def poi_nearby(
     ))
 
     return results
+
+@router.post("/")
+def create_poi(payload: POICreate, db: Session = Depends(get_db)):
+    poi = POI(
+        name=payload.name,
+        category=payload.category,
+        address=payload.address,
+        hours=payload.hours,
+        hidden=payload.hidden,
+        geom=f"SRID=4326;POINT({payload.lon} {payload.lat})",
+    )
+    db.add(poi)
+    db.commit()
+    db.refresh(poi)
+    return {"id": poi.id}
+
+
+@router.put("/{poi_id}")
+def update_poi(poi_id: int, payload: POIUpdate, db: Session = Depends(get_db)):
+    poi = db.query(POI).filter(POI.id == poi_id).first()
+    if poi is None:
+        raise HTTPException(status_code=404, detail="POI not found")
+
+    if payload.name is not None:
+        poi.name = payload.name
+    if payload.category is not None:
+        poi.category = payload.category
+    if payload.address is not None:
+        poi.address = payload.address
+    if payload.hours is not None:
+        poi.hours = payload.hours
+    if payload.hidden is not None:
+        poi.hidden = payload.hidden
+    if payload.lat is not None and payload.lon is not None:
+        poi.geom = f"SRID=4326;POINT({payload.lon} {payload.lat})"
+
+    db.commit()
+    db.refresh(poi)
+    return {"id": poi.id}
+
+
+@router.delete("/{poi_id}")
+def delete_poi(poi_id: int, db: Session = Depends(get_db)):
+    poi = db.query(POI).filter(POI.id == poi_id).first()
+    if poi is None:
+        raise HTTPException(status_code=404, detail="POI not found")
+
+    try:
+        db.delete(poi)
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="Impossibile eliminare il PoI a causa di un vincolo di integrità del database.",
+        )
+    return {"ok": True}
+
 
 @router.get("/{poi_id}")
 def get_poi(poi_id: int, db: Session = Depends(get_db)):

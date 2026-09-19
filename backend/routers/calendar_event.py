@@ -38,25 +38,28 @@ def create_event(payload: CalendarEventCreate, db: Session = Depends(get_db)):
     return {"id": event.id}
 
 
+@router.delete("/{event_id}")
+def delete_event(event_id: int, db: Session = Depends(get_db)):
+    event = db.query(CalendarEvent).filter(CalendarEvent.id == event_id).first()
+    if event is None:
+        raise HTTPException(status_code=404, detail="Calendar event not found")
+    db.delete(event)
+    db.commit()
+    return {"ok": True}
+
+
 @router.get("/user/{user_id}")
 def list_events(user_id: str, db: Session = Depends(get_db)):
-    events = (
-        db.query(CalendarEvent)
-        .filter(CalendarEvent.user_id == user_id)
-        .order_by(CalendarEvent.start_time.asc())
-        .all()
-    )
-    return [
-        {
-            "id": e.id,
-            "title": e.title,
-            "room": e.room,
-            "poi_id": e.poi_id,
-            "start_time": e.start_time,
-            "end_time": e.end_time,
-        }
-        for e in events
-    ]
+    query = text("""
+        SELECT c.id, c.title, c.room, c.poi_id, p.name AS poi_name, p.category AS poi_category,
+               c.start_time, c.end_time
+        FROM calendar_events c
+        LEFT JOIN poi p ON c.poi_id = p.id
+        WHERE c.user_id = :user_id
+        ORDER BY c.start_time ASC
+    """)
+    rows = db.execute(query, {"user_id": user_id}).mappings().all()
+    return [dict(r) for r in rows]
 
 
 @router.get("/user/{user_id}/next")
@@ -67,7 +70,7 @@ def next_event(user_id: str, db: Session = Depends(get_db)):
     query = text("""
         SELECT c.id, c.title, c.room, c.poi_id,
                c.start_time, c.end_time,
-               p.name AS poi_name,
+               p.name AS poi_name, p.category AS poi_category,
                ST_Y(p.geom::geometry) AS lat,
                ST_X(p.geom::geometry) AS lon
         FROM calendar_events c
@@ -79,5 +82,5 @@ def next_event(user_id: str, db: Session = Depends(get_db)):
     """)
     row = db.execute(query, {"user_id": user_id, "now": datetime.now()}).mappings().first()
     if row is None:
-        return None  
+        return None
     return dict(row)

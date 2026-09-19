@@ -1,4 +1,5 @@
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from database import Base, engine
 from models.poi import POI
@@ -15,6 +16,14 @@ Base.metadata.create_all(bind=engine)
     #conn.commit()
 
 app = FastAPI(title="Campus Assistant API")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 app.include_router(poi.router)
 app.include_router(user.router)
