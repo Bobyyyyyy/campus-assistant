@@ -38,3 +38,8 @@ class Reason(str, Enum):
     NEARBY = "nearby"
     OPEN = "open"
     PREFERRED_CATEGORY = "preferred_category"
+
+
+class Feedback(str, Enum):
+    USEFUL = "useful"
+    NOT_USEFUL = "not_useful"

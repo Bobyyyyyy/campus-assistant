@@ -1,0 +1,360 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { MdMyLocation } from "react-icons/md";
+import {
+  getAllPOIs,
+  getEventStats,
+  type EventStats,
+  type POI,
+} from "../services/api";
+import { CATEGORIES, colorForCategory } from "../lib/categories";
+import { reasonLabel } from "../lib/reason";
+
+const CATEGORY_LABELS: Record<string, string> = {
+  ristorazione: "Ristorazione",
+  fontanella: "Fontanelle",
+  unibo: "UniBo",
+  museo: "Musei",
+};
+
+const PREFERRABLE_CATEGORIES = CATEGORIES.filter((c) => c.key !== "all");
+const BOLOGNA_CENTER = { lat: "44.4949", lon: "11.3426" };
+
+export default function StatisticsClient() {
+  const [pois, setPois] = useState<POI[]>([]);
+  const [loadingCatalog, setLoadingCatalog] = useState(true);
+  const [catalogError, setCatalogError] = useState<string | null>(null);
+
+  const [category, setCategory] = useState("");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [areaEnabled, setAreaEnabled] = useState(false);
+  const [lat, setLat] = useState(BOLOGNA_CENTER.lat);
+  const [lon, setLon] = useState(BOLOGNA_CENTER.lon);
+  const [radius, setRadius] = useState("1000");
+
+  const [stats, setStats] = useState<EventStats | null>(null);
+  const [loadingStats, setLoadingStats] = useState(true);
+  const [statsError, setStatsError] = useState<string | null>(null);
+
+  useEffect(() => {
+    getAllPOIs()
+      .then(setPois)
+      .catch((err) => setCatalogError(err.message))
+      .finally(() => setLoadingCatalog(false));
+  }, []);
+
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      setLoadingStats(true);
+      setStatsError(null);
+      getEventStats({
+        category: category || null,
+        startDate: startDate || null,
+        endDate: endDate || null,
+        lat: areaEnabled ? Number(lat) : null,
+        lon: areaEnabled ? Number(lon) : null,
+        radius: areaEnabled ? Number(radius) : null,
+      })
+        .then(setStats)
+        .catch((err) => setStatsError(err.message))
+        .finally(() => setLoadingStats(false));
+    }, 250);
+    return () => clearTimeout(timeout);
+  }, [category, startDate, endDate, areaEnabled, lat, lon, radius]);
+
+  function handleLocateArea() {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition((pos) => {
+      setLat(String(pos.coords.latitude));
+      setLon(String(pos.coords.longitude));
+      setAreaEnabled(true);
+    });
+  }
+
+  const visible = useMemo(() => pois.filter((p) => !p.hidden), [pois]);
+
+  const catalogPerCategory = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const p of visible) counts[p.category] = (counts[p.category] ?? 0) + 1;
+    return toBars(
+      Object.entries(counts).map(([category, count]) => ({ category, count }))
+    );
+  }, [visible]);
+
+  const usagePerCategory = useMemo(
+    () => toBars(stats?.by_category ?? []),
+    [stats]
+  );
+
+  const topPois = useMemo(() => {
+    const max = Math.max(1, ...(stats?.top_pois ?? []).map((p) => p.count));
+    return (stats?.top_pois ?? []).map((p) => ({ ...p, pct: (p.count / max) * 100 }));
+  }, [stats]);
+
+  const byReason = useMemo(() => {
+    const max = Math.max(1, ...(stats?.by_reason ?? []).map((r) => r.count));
+    return (stats?.by_reason ?? []).map((r) => ({ ...r, pct: (r.count / max) * 100 }));
+  }, [stats]);
+
+  const timeline = useMemo(() => {
+    const max = Math.max(1, ...(stats?.timeline ?? []).map((t) => t.count));
+    return (stats?.timeline ?? []).map((t) => ({ ...t, pct: (t.count / max) * 100 }));
+  }, [stats]);
+
+  return (
+    <div className="h-full w-full overflow-y-auto p-6">
+      <h1 className="mb-1 text-2xl font-bold text-zinc-900">Statistiche</h1>
+      <p className="mb-5 text-sm text-zinc-500">
+        Utilizzo reale del sistema (da <code>GET /events/stats</code>) e composizione
+        del catalogo PoI (da <code>GET /poi/getall</code>).
+      </p>
+
+      <div className="mb-5 flex flex-wrap items-end gap-3 rounded-lg border border-zinc-200 bg-zinc-50 p-4">
+        <div className="flex flex-col gap-1">
+          <label className="text-xs font-semibold text-zinc-500">Categoria</label>
+          <select
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            className="h-10 w-40 rounded-lg border border-zinc-300 px-3 text-sm outline-none focus:border-[#0077cc]"
+          >
+            <option value="">Tutte</option>
+            {PREFERRABLE_CATEGORIES.map((c) => (
+              <option key={c.key} value={c.key}>
+                {c.label}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="flex flex-col gap-1">
+          <label className="text-xs font-semibold text-zinc-500">Dal</label>
+          <input
+            type="date"
+            value={startDate}
+            onChange={(e) => setStartDate(e.target.value)}
+            className="h-10 rounded-lg border border-zinc-300 px-3 text-sm outline-none focus:border-[#0077cc]"
+          />
+        </div>
+        <div className="flex flex-col gap-1">
+          <label className="text-xs font-semibold text-zinc-500">Al</label>
+          <input
+            type="date"
+            value={endDate}
+            onChange={(e) => setEndDate(e.target.value)}
+            className="h-10 rounded-lg border border-zinc-300 px-3 text-sm outline-none focus:border-[#0077cc]"
+          />
+        </div>
+
+        <label className="flex h-10 items-center gap-2 rounded-lg border border-zinc-300 bg-white px-3 text-sm text-zinc-700">
+          <input
+            type="checkbox"
+            checked={areaEnabled}
+            onChange={(e) => setAreaEnabled(e.target.checked)}
+          />
+          Filtra per area
+        </label>
+
+        {areaEnabled && (
+          <>
+            <div className="flex flex-col gap-1">
+              <label className="text-xs font-semibold text-zinc-500">Lat</label>
+              <input
+                type="text"
+                value={lat}
+                onChange={(e) => setLat(e.target.value)}
+                className="h-10 w-28 rounded-lg border border-zinc-300 px-3 text-sm outline-none focus:border-[#0077cc]"
+              />
+            </div>
+            <div className="flex flex-col gap-1">
+              <label className="text-xs font-semibold text-zinc-500">Lon</label>
+              <input
+                type="text"
+                value={lon}
+                onChange={(e) => setLon(e.target.value)}
+                className="h-10 w-28 rounded-lg border border-zinc-300 px-3 text-sm outline-none focus:border-[#0077cc]"
+              />
+            </div>
+            <div className="flex flex-col gap-1">
+              <label className="text-xs font-semibold text-zinc-500">Raggio (m)</label>
+              <input
+                type="text"
+                value={radius}
+                onChange={(e) => setRadius(e.target.value)}
+                className="h-10 w-24 rounded-lg border border-zinc-300 px-3 text-sm outline-none focus:border-[#0077cc]"
+              />
+            </div>
+            <button
+              onClick={handleLocateArea}
+              className="flex h-10 items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3 text-sm font-medium text-zinc-700 hover:bg-zinc-100"
+            >
+              <MdMyLocation size={16} />
+              Usa la mia posizione
+            </button>
+          </>
+        )}
+      </div>
+
+      {statsError && (
+        <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+          Errore statistiche: {statsError}
+        </p>
+      )}
+      {catalogError && (
+        <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+          Errore catalogo: {catalogError}
+        </p>
+      )}
+
+      <div className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <StatCard label="Suggerimenti generati" value={stats?.total_suggestions ?? 0} />
+        <StatCard label="PoI selezionati" value={stats?.total_selections ?? 0} />
+        <StatCard label="PoI totali (catalogo)" value={visible.length} />
+        <StatCard label="Categorie" value={CATEGORIES.length - 1} />
+      </div>
+
+      <div className="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <Panel title="Categorie più richieste (suggerimenti)" loading={loadingStats}>
+          {usagePerCategory.length === 0 ? (
+            <EmptyNote />
+          ) : (
+            usagePerCategory.map(({ key, count, pct }) => (
+              <BarRow
+                key={key}
+                label={CATEGORY_LABELS[key] ?? key}
+                count={count}
+                pct={pct}
+                color={colorForCategory(key)}
+              />
+            ))
+          )}
+        </Panel>
+
+        <Panel title="PoI per categoria (catalogo)" loading={loadingCatalog}>
+          {catalogPerCategory.length === 0 ? (
+            <EmptyNote />
+          ) : (
+            catalogPerCategory.map(({ key, count, pct }) => (
+              <BarRow
+                key={key}
+                label={CATEGORY_LABELS[key] ?? key}
+                count={count}
+                pct={pct}
+                color={colorForCategory(key)}
+              />
+            ))
+          )}
+        </Panel>
+
+        <Panel title="PoI più consultati" loading={loadingStats}>
+          {topPois.length === 0 ? (
+            <EmptyNote />
+          ) : (
+            topPois.map((p) => (
+              <BarRow
+                key={p.id}
+                label={p.name}
+                count={p.count}
+                pct={p.pct}
+                color={colorForCategory(p.category)}
+              />
+            ))
+          )}
+        </Panel>
+
+        <Panel title="Motivo dei suggerimenti" loading={loadingStats}>
+          {byReason.length === 0 ? (
+            <EmptyNote />
+          ) : (
+            byReason.map((r) => (
+              <BarRow
+                key={r.reason}
+                label={reasonLabel(r.reason)}
+                count={r.count}
+                pct={r.pct}
+                color="#0077cc"
+              />
+            ))
+          )}
+        </Panel>
+      </div>
+
+      <Panel title="Suggerimenti nel tempo" loading={loadingStats}>
+        {timeline.length === 0 ? (
+          <EmptyNote />
+        ) : (
+          timeline.map((t) => (
+            <BarRow key={t.day} label={t.day} count={t.count} pct={t.pct} color="#0077cc" />
+          ))
+        )}
+      </Panel>
+    </div>
+  );
+}
+
+function toBars(items: { category: string; count: number }[]) {
+  const max = Math.max(1, ...items.map((i) => i.count));
+  return [...items]
+    .sort((a, b) => b.count - a.count)
+    .map((i) => ({ key: i.category, count: i.count, pct: (i.count / max) * 100 }));
+}
+
+function Panel({
+  title,
+  loading,
+  children,
+}: {
+  title: string;
+  loading: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="rounded-lg border border-zinc-200 p-5">
+      <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-zinc-500">
+        {title}
+      </h2>
+      {loading ? (
+        <p className="text-sm text-zinc-400">Caricamento...</p>
+      ) : (
+        <div className="flex flex-col gap-4">{children}</div>
+      )}
+    </div>
+  );
+}
+
+function EmptyNote() {
+  return <p className="text-sm text-zinc-400">Nessun dato disponibile per i filtri selezionati.</p>;
+}
+
+function BarRow({
+  label,
+  count,
+  pct,
+  color,
+}: {
+  label: string;
+  count: number;
+  pct: number;
+  color: string;
+}) {
+  return (
+    <div>
+      <div className="mb-1 flex items-center justify-between gap-3 text-sm">
+        <span className="truncate font-medium text-zinc-700">{label}</span>
+        <span className="shrink-0 text-zinc-500">{count}</span>
+      </div>
+      <div className="h-2.5 w-full overflow-hidden rounded-full bg-zinc-100">
+        <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: color }} />
+      </div>
+    </div>
+  );
+}
+
+function StatCard({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="rounded-lg border border-zinc-200 p-4">
+      <p className="text-2xl font-bold text-zinc-900">{value}</p>
+      <p className="text-xs font-medium text-zinc-500">{label}</p>
+    </div>
+  );
+}
