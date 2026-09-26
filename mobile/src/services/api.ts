@@ -8,6 +8,7 @@ export type POI = {
   lat: number;
   lon: number;
   hidden: boolean;
+  hours?: Hours | null;
 };
 
 export type Hours = {
@@ -31,13 +32,20 @@ export type NearbyPOI = POI & {
   reason: string;
 };
 
-export type CalendarEvent = {
+export type CalendarEventEntry = {
   id: number;
   title: string;
   room: string | null;
   poi_id: number | null;
+  poi_name: string | null;
+  poi_category: string | null;
   start_time: string;
   end_time: string | null;
+};
+
+export type NextCalendarEvent = CalendarEventEntry & {
+  lat: number | null;
+  lon: number | null;
 };
 
 export async function getPOI(id: string): Promise<POIDetail> {
@@ -83,8 +91,14 @@ export async function getNearby(
 }
 
 
-export async function getCalendarEvents(userId: string): Promise<CalendarEvent[]> {
+export async function getCalendarEvents(userId: string): Promise<CalendarEventEntry[]> {
   const res = await fetch(`${API_BASE}/calendar/user/${userId}`);
+  if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+  return res.json();
+}
+
+export async function getNextCalendarEvent(userId: string): Promise<NextCalendarEvent | null> {
+  const res = await fetch(`${API_BASE}/calendar/user/${userId}/next`);
   if (!res.ok) throw new Error(`Request failed: ${res.status}`);
   return res.json();
 }
@@ -102,6 +116,17 @@ export async function createCalendarEvent(event: {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(event),
   });
+  if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+  return res.json();
+}
+
+export async function deleteCalendarEvent(id: number): Promise<void> {
+  const res = await fetch(`${API_BASE}/calendar/${id}`, { method: "DELETE" });
+  if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+}
+
+export async function getPOIsByName(name: string): Promise<POI[]> {
+  const res = await fetch(`${API_BASE}/poi/by-name?name=${encodeURIComponent(name)}`);
   if (!res.ok) throw new Error(`Request failed: ${res.status}`);
   return res.json();
 }

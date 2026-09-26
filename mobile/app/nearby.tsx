@@ -1,36 +1,93 @@
 import { useEffect, useState } from "react";
 import { View, Text, FlatList, StyleSheet, ActivityIndicator, TouchableOpacity } from "react-native";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { MaterialIcons } from "@expo/vector-icons";
 import * as Location from "expo-location";
-import { getNearby, NearbyPOI } from "../src/services/api";
+import { getNearby, NearbyPOI, POI } from "../src/services/api";
 import { getPreferredCategory } from "../src/services/user";
+import { loadCache, formatCachedAt } from "../src/lib/offlineCache";
+import { haversineMeters } from "../src/lib/geo";
+import { isOpenNow } from "../src/lib/openNow";
+
+const POI_CACHE_KEY = "pois";
+const RADIUS_M = 1000;
+
+function nearbyFromCache(
+  cachedPois: POI[],
+  latitude: number,
+  longitude: number,
+  preferredCategory: string | null
+): NearbyPOI[] {
+  return cachedPois
+    .map((p) => {
+      const openNow = isOpenNow(p.hours);
+      const isPreferred = preferredCategory !== null && p.category === preferredCategory;
+      const reason = isPreferred ? "preferred_category" : openNow ? "open" : "nearby";
+      return {
+        ...p,
+        distance_m: haversineMeters(latitude, longitude, p.lat, p.lon),
+        open_now: openNow,
+        is_preferred: isPreferred,
+        reason,
+      };
+    })
+    .filter((p) => p.distance_m <= RADIUS_M)
+    .sort((a, b) => {
+      if (a.is_preferred !== b.is_preferred) return a.is_preferred ? -1 : 1;
+      if (a.open_now !== b.open_now) return a.open_now ? -1 : 1;
+      return a.distance_m - b.distance_m;
+    });
+}
 
 export default function NearbyScreen() {
+  const { lat, lon } = useLocalSearchParams<{ lat?: string; lon?: string }>();
   const [items, setItems] = useState<NearbyPOI[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [offline, setOffline] = useState(false);
+  const [cachedAt, setCachedAt] = useState<number | null>(null);
   const router = useRouter();
 
   useEffect(() => {
     (async () => {
       try {
-        const { status } = await Location.requestForegroundPermissionsAsync();
-        if (status !== "granted") {
-          setError("Permesso di localizzazione negato");
-          setLoading(false);
-          return;
+        let latitude: number;
+        let longitude: number;
+
+        if (lat && lon) {
+          latitude = Number(lat);
+          longitude = Number(lon);
+        } else {
+          const { status } = await Location.requestForegroundPermissionsAsync();
+          if (status !== "granted") {
+            setError("Permesso di localizzazione negato");
+            setLoading(false);
+            return;
+          }
+          const loc = await Location.getCurrentPositionAsync({});
+          latitude = loc.coords.latitude;
+          longitude = loc.coords.longitude;
         }
-        const loc = await Location.getCurrentPositionAsync({});
+
         const pref = await getPreferredCategory();
-        const data = await getNearby(loc.coords.latitude, loc.coords.longitude, pref);
-        setItems(data);
+        try {
+          const data = await getNearby(latitude, longitude, pref);
+          setItems(data);
+          setOffline(false);
+        } catch (err) {
+          const cached = await loadCache<POI[]>(POI_CACHE_KEY);
+          if (!cached) throw err;
+          setItems(nearbyFromCache(cached.data, latitude, longitude, pref));
+          setOffline(true);
+          setCachedAt(cached.savedAt);
+        }
       } catch (err: any) {
         setError(err.message);
       } finally {
         setLoading(false);
       }
     })();
-  }, []);
+  }, [lat, lon]);
 
   if (loading) {
     return <View style={styles.centered}><ActivityIndicator size="large" /></View>;
@@ -45,6 +102,14 @@ export default function NearbyScreen() {
         <Text style={styles.backText}>‹ Indietro</Text>
       </TouchableOpacity>
       <Text style={styles.title}>Servizi vicini</Text>
+      {offline && (
+        <View style={styles.offlineBanner}>
+          <MaterialIcons name="cloud-off" size={14} color="#92620a" />
+          <Text style={styles.offlineBannerText}>
+            Offline · dati salvati{cachedAt ? ` alle ${formatCachedAt(cachedAt)}` : ""}
+          </Text>
+        </View>
+      )}
 
       <FlatList
         data={items}
@@ -78,7 +143,13 @@ const styles = StyleSheet.create({
   centered: { flex: 1, justifyContent: "center", alignItems: "center" },
   back: { marginBottom: 8 },
   backText: { color: "#0077cc", fontSize: 16 },
-  title: { fontSize: 24, fontWeight: "bold", marginBottom: 16 },
+  title: { fontSize: 24, fontWeight: "bold", marginBottom: 8 },
+  offlineBanner: {
+    flexDirection: "row", alignItems: "center", gap: 6,
+    backgroundColor: "#fff6e0", borderRadius: 8,
+    paddingHorizontal: 12, paddingVertical: 6, marginBottom: 12,
+  },
+  offlineBannerText: { fontSize: 12, color: "#92620a", fontWeight: "600" },
   row: {
     flexDirection: "row", alignItems: "center",
     paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: "#eee",

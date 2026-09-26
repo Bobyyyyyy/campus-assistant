@@ -43,7 +43,6 @@ export default function RootLayout() {
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="poi-detail" />
       <Stack.Screen name="nearby" />
-      <Stack.Screen name="add-event" />
       
 
       
