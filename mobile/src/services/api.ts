@@ -48,6 +48,27 @@ export type NextCalendarEvent = CalendarEventEntry & {
   lon: number | null;
 };
 
+export type EventType = "suggestion_shown" | "poi_selected" | "notification_sent";
+
+export type ContextEvent = {
+  user_id: string;
+  event_type: EventType;
+  poi_id?: number | null;
+  reason?: string | null;
+  lat?: number | null;
+  lon?: number | null;
+};
+
+export async function postEvent(event: ContextEvent): Promise<{ id: number }> {
+  const res = await fetch(`${API_BASE}/events/`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(event),
+  });
+  if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+  return res.json();
+}
+
 export async function getPOI(id: string): Promise<POIDetail> {
   const res = await fetch(`${API_BASE}/poi/${id}`);
   if (!res.ok) throw new Error(`Request failed: ${res.status}`);

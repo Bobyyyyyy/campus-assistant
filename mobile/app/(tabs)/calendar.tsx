@@ -52,12 +52,12 @@ function formatPickerValue(d: Date | null): string {
   )}:${pad(d.getMinutes())}`;
 }
 
-function minutesUntil(iso: string): number {
-  return Math.round((new Date(iso).getTime() - Date.now()) / 60000);
+function minutesUntil(iso: string, now: number): number {
+  return Math.round((new Date(iso).getTime() - now) / 60000);
 }
 
-function countdownLabel(iso: string): string {
-  const minutes = minutesUntil(iso);
+function countdownLabel(iso: string, now: number): string {
+  const minutes = minutesUntil(iso, now);
   if (minutes < 0) return "in corso";
   if (minutes < 60) return `tra ${minutes} min`;
   const hours = Math.floor(minutes / 60);
@@ -91,6 +91,12 @@ export default function CalendarScreen() {
 
   const [distance, setDistance] = useState<number | null>(null);
   const [locating, setLocating] = useState(false);
+
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const interval = setInterval(() => setNow(Date.now()), 15000);
+    return () => clearInterval(interval);
+  }, []);
 
   function refresh(id: string) {
     Promise.all([getNextCalendarEvent(id), getCalendarEvents(id)])
@@ -248,7 +254,7 @@ export default function CalendarScreen() {
     router.push(`/nearby?lat=${nextEvent.lat}&lon=${nextEvent.lon}`);
   }
 
-  const isSoon = nextEvent ? minutesUntil(nextEvent.start_time) <= NEAR_START_MINUTES : false;
+  const isSoon = nextEvent ? minutesUntil(nextEvent.start_time, now) <= NEAR_START_MINUTES : false;
   const isFar = distance !== null && distance > FAR_DISTANCE_M;
 
   if (loading) {
@@ -285,7 +291,7 @@ export default function CalendarScreen() {
                   <Text style={styles.nextTitle}>{nextEvent.title}</Text>
                   <View style={styles.countdownBadge}>
                     <Text style={styles.countdownText}>
-                      {countdownLabel(nextEvent.start_time)}
+                      {countdownLabel(nextEvent.start_time, now)}
                     </Text>
                   </View>
                   {nextEvent.poi_category && (
@@ -317,7 +323,7 @@ export default function CalendarScreen() {
                     <MaterialIcons name="warning" size={16} color="#92620a" />
                     <Text style={styles.warningText}>
                       Sei a {Math.round(distance!)} m dall'aula e l'impegno inizia{" "}
-                      {countdownLabel(nextEvent.start_time)}: potresti fare tardi.
+                      {countdownLabel(nextEvent.start_time, now)}: potresti fare tardi.
                     </Text>
                   </View>
                 )}

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { View, Text, ScrollView, StyleSheet, ActivityIndicator, TouchableOpacity, Linking } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { getPOI, POIDetail } from "../src/services/api";
+import { logEvent } from "../src/services/user";
 
 const DAYS: { key: string; label: string }[] = [
   { key: "mon", label: "Lunedì" },
@@ -28,7 +29,15 @@ export default function PoiDetailScreen() {
   useEffect(() => {
     if (!id) return;
     getPOI(id)
-      .then((data) => setPoi(data))
+      .then((data) => {
+        setPoi(data);
+        logEvent({
+          eventType: "poi_selected",
+          poiId: data.id,
+          lat: data.lat,
+          lon: data.lon,
+        });
+      })
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
   }, [id]);

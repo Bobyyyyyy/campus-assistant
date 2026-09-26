@@ -1,5 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { createUser } from "./api";
+import { createUser, postEvent, type EventType } from "./api";
 
 const USER_ID_KEY = "userId";
 const USER_NAME_KEY = "userName";
@@ -38,4 +38,29 @@ export async function savePreferredCategory(category: string | null): Promise<vo
 
 export async function getPreferredCategory(): Promise<string | null> {
   return AsyncStorage.getItem(PREF_CATEGORY_KEY);
+}
+
+type LogEventInput = {
+  eventType: EventType;
+  poiId?: number | null;
+  reason?: string | null;
+  lat?: number | null;
+  lon?: number | null;
+};
+
+/** Fire-and-forget: logging must never break the UI. */
+export function logEvent(input: LogEventInput): void {
+  getSavedUser()
+    .then((user) => {
+      if (!user) return;
+      return postEvent({
+        user_id: user.id,
+        event_type: input.eventType,
+        poi_id: input.poiId ?? null,
+        reason: input.reason ?? null,
+        lat: input.lat ?? null,
+        lon: input.lon ?? null,
+      });
+    })
+    .catch((err) => console.warn("Failed to log event:", err));
 }
