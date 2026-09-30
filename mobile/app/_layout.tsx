@@ -13,9 +13,23 @@ function notificationText(
       notification.distance
     )} m`;
   }
+  if (notification.kind === "geofence") {
+    const event = notification.transition === "enter" ? "Ingresso rilevato" : "Uscita rilevata";
+    return `Regola "${notification.geofence.name}": ${event}`;
+  }
   const distancePart =
     notification.distance != null ? ` · a ${Math.round(notification.distance)} m` : "";
   return `${notification.event.title} tra ${notification.minutesLeft} min${distancePart}`;
+}
+
+function notificationIcon(
+  notification: NonNullable<ReturnType<typeof useNotificationCenter>["notification"]>
+): keyof typeof MaterialIcons.glyphMap {
+  if (notification.kind === "proximity") return "notifications-active";
+  if (notification.kind === "geofence") {
+    return notification.transition === "enter" ? "login" : "logout";
+  }
+  return "event";
 }
 
 export default function RootLayout() {
@@ -60,6 +74,10 @@ export default function RootLayout() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="poi-detail" />
         <Stack.Screen name="nearby" />
+        <Stack.Screen name="location-settings" />
+        <Stack.Screen name="geofences" />
+        <Stack.Screen name="history" />
+        <Stack.Screen name="privacy-evaluation" />
       </Stack>
 
       {notification && (
@@ -69,16 +87,14 @@ export default function RootLayout() {
             dismiss();
             if (notification.kind === "proximity") {
               router.push(`/poi-detail?id=${notification.poi.id}`);
+            } else if (notification.kind === "geofence") {
+              router.push("/geofences");
             } else {
               router.push("/(tabs)/calendar");
             }
           }}
         >
-          <MaterialIcons
-            name={notification.kind === "proximity" ? "notifications-active" : "event"}
-            size={18}
-            color="#0077cc"
-          />
+          <MaterialIcons name={notificationIcon(notification)} size={18} color="#0077cc" />
           <Text style={styles.notificationText} numberOfLines={2}>
             {notificationText(notification)}
           </Text>

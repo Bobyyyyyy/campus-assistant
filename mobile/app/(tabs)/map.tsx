@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { View, TextInput, Text, TouchableOpacity, ScrollView, StyleSheet, ActivityIndicator } from "react-native";
-import MapView, { Marker, Callout } from "react-native-maps";
+import MapView, { Circle, Marker, Callout, Polygon } from "react-native-maps";
 import { useFocusEffect, useRouter } from "expo-router";
 import { MaterialIcons } from "@expo/vector-icons";
 import * as Location from "expo-location";
-import { getAllPOIs, POI } from "../../src/services/api";
+import { getAllPOIs, Geofence, POI } from "../../src/services/api";
 import { CATEGORIES, colorForCategory, iconForCategory } from "../../src/lib/categories";
 import { loadCache, saveCache, formatCachedAt } from "../../src/lib/offlineCache";
 import { isOpenNow } from "../../src/lib/openNow";
+import { getLocationMode, getSimulatedLocation, type Coords } from "../../src/services/location";
 
 const POI_CACHE_KEY = "pois";
+const GEOFENCE_CACHE_KEY = "geofences";
 
 export default function MapScreen() {
   const [pois, setPois] = useState<POI[]>([]);
@@ -18,6 +20,8 @@ export default function MapScreen() {
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [openNowOnly, setOpenNowOnly] = useState(false);
   const [locationGranted, setLocationGranted] = useState(false);
+  const [simulatedLocation, setSimulatedLocation] = useState<Coords | null>(null);
+  const [geofences, setGeofences] = useState<Geofence[]>([]);
   const [offline, setOffline] = useState(false);
   const [cachedAt, setCachedAt] = useState<number | null>(null);
   const router = useRouter();
@@ -29,6 +33,31 @@ export default function MapScreen() {
       setLocationGranted(status === "granted");
     })();
   }, []);
+
+  // The simulated location can be changed from the location-settings screen
+  // while this tab stays mounted in the background, so re-read it on focus.
+  useFocusEffect(
+    useCallback(() => {
+      (async () => {
+        const mode = await getLocationMode();
+        if (mode === "simulated") {
+          setSimulatedLocation(await getSimulatedLocation());
+        } else {
+          setSimulatedLocation(null);
+        }
+      })();
+    }, [])
+  );
+
+  // Geofences are fetched/cached by the geofences screen; here we just read
+  // whatever is cached to draw the areas as an overlay.
+  useFocusEffect(
+    useCallback(() => {
+      loadCache<Geofence[]>(GEOFENCE_CACHE_KEY).then((cached) => {
+        if (cached) setGeofences(cached.data);
+      });
+    }, [])
+  );
 
   useFocusEffect(
     useCallback(() => {
@@ -84,9 +113,37 @@ export default function MapScreen() {
           latitudeDelta: 0.05,
           longitudeDelta: 0.05,
         }}
-        showsUserLocation={locationGranted}
-        showsMyLocationButton={locationGranted}
+        showsUserLocation={locationGranted && !simulatedLocation}
+        showsMyLocationButton={locationGranted && !simulatedLocation}
       >
+        {simulatedLocation && (
+          <Marker
+            coordinate={{ latitude: simulatedLocation.lat, longitude: simulatedLocation.lon }}
+            title="Posizione simulata"
+          >
+            <View style={styles.simulatedMarker}>
+              <MaterialIcons name="edit-location-alt" size={18} color="white" />
+            </View>
+          </Marker>
+        )}
+        {geofences.map((g) =>
+          g.shape === "circle" && g.center_lat != null && g.center_lon != null && g.radius_m ? (
+            <Circle
+              key={g.id}
+              center={{ latitude: g.center_lat, longitude: g.center_lon }}
+              radius={g.radius_m}
+              fillColor="#9b59b622"
+              strokeColor="#9b59b6"
+            />
+          ) : g.shape === "polygon" && g.points && g.points.length >= 3 ? (
+            <Polygon
+              key={g.id}
+              coordinates={g.points.map(([lat, lon]) => ({ latitude: lat, longitude: lon }))}
+              fillColor="#9b59b622"
+              strokeColor="#9b59b6"
+            />
+          ) : null
+        )}
         {filtered.map((poi) => (
           <Marker
             key={poi.id}
@@ -214,6 +271,13 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     padding: 4,
     borderWidth: 2,
+  },
+  simulatedMarker: {
+    backgroundColor: "#0077cc",
+    borderRadius: 20,
+    padding: 6,
+    borderWidth: 2,
+    borderColor: "white",
   },
   callout: { width: 200, padding: 8 },
   calloutName: { fontWeight: "bold", fontSize: 15, marginBottom: 6 },

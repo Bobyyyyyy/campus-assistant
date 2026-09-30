@@ -84,6 +84,27 @@ export default function UserScreen() {
         })}
       </View>
 
+      <TouchableOpacity
+        style={styles.locationButton}
+        onPress={() => router.push("/history")}
+      >
+        <Text style={styles.locationButtonText}>Storico suggerimenti</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity
+        style={styles.locationButton}
+        onPress={() => router.push("/geofences")}
+      >
+        <Text style={styles.locationButtonText}>Le mie aree (geofence)</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity
+        style={styles.locationButton}
+        onPress={() => router.push("/location-settings")}
+      >
+        <Text style={styles.locationButtonText}>Posizione (dev)</Text>
+      </TouchableOpacity>
+
       <TouchableOpacity style={styles.resetButton} onPress={handleReset}>
         <Text style={styles.resetText}>Reset (dev)</Text>
       </TouchableOpacity>
@@ -108,6 +129,10 @@ const styles = StyleSheet.create({
   chipActive: { backgroundColor: "#0077cc" },
   chipText: { fontSize: 14, color: "#333" },
   chipTextActive: { color: "white", fontWeight: "600" },
+  locationButton: {
+    backgroundColor: "#eee", borderRadius: 10, padding: 14, alignItems: "center", marginBottom: 12,
+  },
+  locationButtonText: { color: "#333", fontSize: 16, fontWeight: "600" },
   resetButton: { backgroundColor: "#cc3333", borderRadius: 10, padding: 14, alignItems: "center" },
   resetText: { color: "white", fontSize: 16, fontWeight: "600" },
 });

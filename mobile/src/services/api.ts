@@ -48,6 +48,50 @@ export type NextCalendarEvent = CalendarEventEntry & {
   lon: number | null;
 };
 
+export type GeofenceShape = "circle" | "polygon";
+
+export type Geofence = {
+  id: number;
+  name: string;
+  poi_id: number | null;
+  shape: GeofenceShape;
+  center_lat: number | null;
+  center_lon: number | null;
+  radius_m: number | null;
+  points: [number, number][] | null; // polygon only: [lat, lon][]
+};
+
+export type GeofenceInput = {
+  name: string;
+  poi_id?: number | null;
+  shape: GeofenceShape;
+  center_lat?: number | null;
+  center_lon?: number | null;
+  radius_m?: number | null;
+  points?: [number, number][] | null;
+};
+
+export async function getAllGeofences(): Promise<Geofence[]> {
+  const res = await fetch(`${API_BASE}/geofences/getall`);
+  if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+  return res.json();
+}
+
+export async function createGeofence(input: GeofenceInput): Promise<Geofence> {
+  const res = await fetch(`${API_BASE}/geofences/`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+  return res.json();
+}
+
+export async function deleteGeofence(id: number): Promise<void> {
+  const res = await fetch(`${API_BASE}/geofences/${id}`, { method: "DELETE" });
+  if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+}
+
 export type EventType = "suggestion_shown" | "poi_selected" | "notification_sent";
 
 export type ContextEvent = {
@@ -64,6 +108,40 @@ export async function postEvent(event: ContextEvent): Promise<{ id: number }> {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(event),
+  });
+  if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+  return res.json();
+}
+
+export type Feedback = "useful" | "not_useful" | "saved" | "ignored";
+
+export type HistoryEntry = {
+  id: number;
+  event_type: EventType;
+  poi_id: number | null;
+  poi_name: string | null;
+  poi_category: string | null;
+  reason: string | null;
+  lat: number | null;
+  lon: number | null;
+  feedback: Feedback | null;
+  timestamp: string;
+};
+
+export async function getUserHistory(userId: string, limit = 200): Promise<HistoryEntry[]> {
+  const res = await fetch(`${API_BASE}/events/user/${userId}?limit=${limit}`);
+  if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+  return res.json();
+}
+
+export async function setEventFeedback(
+  eventId: number,
+  feedback: Feedback | null
+): Promise<{ id: number; feedback: Feedback | null }> {
+  const res = await fetch(`${API_BASE}/events/${eventId}/feedback`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ feedback }),
   });
   if (!res.ok) throw new Error(`Request failed: ${res.status}`);
   return res.json();

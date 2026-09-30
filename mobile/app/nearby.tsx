@@ -2,15 +2,16 @@ import { useEffect, useState } from "react";
 import { View, Text, FlatList, StyleSheet, ActivityIndicator, TouchableOpacity } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { MaterialIcons } from "@expo/vector-icons";
-import * as Location from "expo-location";
 import { getNearby, NearbyPOI, POI } from "../src/services/api";
-import { getPreferredCategory } from "../src/services/user";
+import { getPreferredCategory, logEvent } from "../src/services/user";
+import { getCurrentLocation } from "../src/services/location";
 import { loadCache, formatCachedAt } from "../src/lib/offlineCache";
 import { haversineMeters } from "../src/lib/geo";
 import { isOpenNow } from "../src/lib/openNow";
 
 const POI_CACHE_KEY = "pois";
 const RADIUS_M = 1000;
+const MAX_LOGGED_SUGGESTIONS = 20;
 
 function nearbyFromCache(
   cachedPois: POI[],
@@ -58,15 +59,9 @@ export default function NearbyScreen() {
           latitude = Number(lat);
           longitude = Number(lon);
         } else {
-          const { status } = await Location.requestForegroundPermissionsAsync();
-          if (status !== "granted") {
-            setError("Permesso di localizzazione negato");
-            setLoading(false);
-            return;
-          }
-          const loc = await Location.getCurrentPositionAsync({});
-          latitude = loc.coords.latitude;
-          longitude = loc.coords.longitude;
+          const loc = await getCurrentLocation();
+          latitude = loc.lat;
+          longitude = loc.lon;
         }
 
         const pref = await getPreferredCategory();
@@ -74,6 +69,15 @@ export default function NearbyScreen() {
           const data = await getNearby(latitude, longitude, pref);
           setItems(data);
           setOffline(false);
+          for (const poi of data.slice(0, MAX_LOGGED_SUGGESTIONS)) {
+            logEvent({
+              eventType: "suggestion_shown",
+              poiId: poi.id,
+              reason: poi.reason,
+              lat: latitude,
+              lon: longitude,
+            });
+          }
         } catch (err) {
           const cached = await loadCache<POI[]>(POI_CACHE_KEY);
           if (!cached) throw err;
@@ -114,6 +118,11 @@ export default function NearbyScreen() {
       <FlatList
         data={items}
         keyExtractor={(item) => String(item.id)}
+        ListEmptyComponent={
+          <Text style={styles.emptyText}>
+            Sei troppo lontano da tutti i punti interessanti.
+          </Text>
+        }
         renderItem={({ item }) => (
           <TouchableOpacity
             style={styles.row}
@@ -141,6 +150,7 @@ export default function NearbyScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, padding: 20, paddingTop: 50, backgroundColor: "white" },
   centered: { flex: 1, justifyContent: "center", alignItems: "center" },
+  emptyText: { textAlign: "center", color: "#888", fontSize: 14, marginTop: 40 },
   back: { marginBottom: 8 },
   backText: { color: "#0077cc", fontSize: 16 },
   title: { fontSize: 24, fontWeight: "bold", marginBottom: 8 },

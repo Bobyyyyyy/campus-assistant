@@ -6,7 +6,8 @@ from models.poi import POI
 from models.event import Event
 from models.user import User
 from models.calendar_event import CalendarEvent
-from routers import poi, user, event, calendar_event
+from models.geofence import Geofence
+from routers import poi, user, event, calendar_event, geofence
 
 Base.metadata.create_all(bind=engine)
 
@@ -29,4 +30,5 @@ app.include_router(poi.router)
 app.include_router(user.router)
 app.include_router(event.router)
 app.include_router(calendar_event.router)
+app.include_router(geofence.router)
     

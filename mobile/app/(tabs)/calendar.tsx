@@ -13,7 +13,6 @@ import {
 } from "react-native";
 import { useRouter } from "expo-router";
 import { MaterialIcons } from "@expo/vector-icons";
-import * as Location from "expo-location";
 import DateTimePicker, { DateTimePickerEvent } from "@react-native-community/datetimepicker";
 import {
   createCalendarEvent,
@@ -26,6 +25,7 @@ import {
   type POI,
 } from "../../src/services/api";
 import { getSavedUser } from "../../src/services/user";
+import { getCurrentLocation } from "../../src/services/location";
 import { haversineMeters } from "../../src/lib/geo";
 import { colorForCategory } from "../../src/lib/categories";
 
@@ -223,20 +223,10 @@ export default function CalendarScreen() {
     if (!nextEvent?.lat || !nextEvent?.lon) return;
     setLocating(true);
     try {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== "granted") {
-        setLocating(false);
-        return;
-      }
-      const loc = await Location.getCurrentPositionAsync({});
-      setDistance(
-        haversineMeters(
-          loc.coords.latitude,
-          loc.coords.longitude,
-          nextEvent.lat,
-          nextEvent.lon
-        )
-      );
+      const loc = await getCurrentLocation();
+      setDistance(haversineMeters(loc.lat, loc.lon, nextEvent.lat, nextEvent.lon));
+    } catch (err) {
+      console.log("Failed to get location:", err);
     } finally {
       setLocating(false);
     }
@@ -380,9 +370,16 @@ export default function CalendarScreen() {
             <Text style={styles.fieldLabel}>PoI collegato</Text>
             {selectedPoi ? (
               <View style={styles.selectedPoi}>
-                <Text style={styles.selectedPoiText} numberOfLines={1}>
-                  {selectedPoi.name}
-                </Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.selectedPoiText} numberOfLines={2}>
+                    {selectedPoi.name}
+                  </Text>
+                  {selectedPoi.address && (
+                    <Text style={styles.selectedPoiAddress} numberOfLines={1}>
+                      {selectedPoi.address}
+                    </Text>
+                  )}
+                </View>
                 <TouchableOpacity
                   onPress={() => {
                     setSelectedPoi(null);
@@ -411,9 +408,14 @@ export default function CalendarScreen() {
                       setPoiResults([]);
                     }}
                   >
-                    <Text style={styles.poiOptionText} numberOfLines={1}>
+                    <Text style={styles.poiOptionText} numberOfLines={3}>
                       {p.name}
                     </Text>
+                    {p.address && (
+                      <Text style={styles.poiOptionAddress} numberOfLines={1}>
+                        {p.address}
+                      </Text>
+                    )}
                     <Text style={[styles.poiOptionCategory, { color: colorForCategory(p.category) }]}>
                       {p.category}
                     </Text>
@@ -562,17 +564,20 @@ const styles = StyleSheet.create({
     backgroundColor: "white",
   },
   selectedPoi: {
-    height: 42,
+    minHeight: 42,
     borderWidth: 1,
     borderColor: "#0077cc",
     backgroundColor: "#0077cc0d",
     borderRadius: 8,
     paddingHorizontal: 12,
+    paddingVertical: 10,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    gap: 8,
   },
-  selectedPoiText: { flex: 1, fontSize: 14, color: "#222" },
+  selectedPoiText: { fontSize: 14, color: "#222" },
+  selectedPoiAddress: { fontSize: 12, color: "#777", marginTop: 2 },
   poiDropdown: {
     borderWidth: 1,
     borderColor: "#eee",
@@ -582,16 +587,14 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   poiOption: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
     paddingHorizontal: 12,
     paddingVertical: 10,
     borderBottomWidth: 1,
     borderBottomColor: "#f2f2f2",
   },
-  poiOptionText: { flex: 1, fontSize: 14 },
-  poiOptionCategory: { fontSize: 11, fontWeight: "600", marginLeft: 8 },
+  poiOptionText: { fontSize: 14 },
+  poiOptionAddress: { fontSize: 12, color: "#888", marginTop: 2 },
+  poiOptionCategory: { fontSize: 11, fontWeight: "600", marginTop: 3 },
   dateRow: { flexDirection: "row", gap: 12 },
   dateField: { flex: 1 },
   dateButton: {

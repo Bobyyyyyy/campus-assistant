@@ -43,3 +43,5 @@ class Reason(str, Enum):
 class Feedback(str, Enum):
     USEFUL = "useful"
     NOT_USEFUL = "not_useful"
+    SAVED = "saved"
+    IGNORED = "ignored"
