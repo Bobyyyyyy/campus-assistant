@@ -2,6 +2,11 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const PREFIX = "offlineCache:";
 
+/**
+ * Abstract function to save data in async-storage
+ * @param key cache key for the saved data
+ * @param data 
+ */
 export async function saveCache<T>(key: string, data: T): Promise<void> {
   try {
     await AsyncStorage.setItem(
@@ -13,6 +18,11 @@ export async function saveCache<T>(key: string, data: T): Promise<void> {
   }
 }
 
+/**
+ * 
+ * @param key cache key string
+ * @returns cache data if saved
+ */
 export async function loadCache<T>(
   key: string
 ): Promise<{ data: T; savedAt: number } | null> {
@@ -25,6 +35,11 @@ export async function loadCache<T>(
   }
 }
 
+/**
+ * 
+ * @param savedAt time
+ * @returns formatted string for cached text
+ */
 export function formatCachedAt(savedAt: number): string {
   return new Date(savedAt).toLocaleTimeString("it-IT", {
     hour: "2-digit",

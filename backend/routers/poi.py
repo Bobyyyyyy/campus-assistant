@@ -184,6 +184,7 @@ def update_poi(poi_id: int, payload: POIUpdate, db: Session = Depends(get_db)):
     return {"id": poi.id}
 
 
+
 @router.delete("/{poi_id}")
 def delete_poi(poi_id: int, db: Session = Depends(get_db)):
     poi = db.query(POI).filter(POI.id == poi_id).first()

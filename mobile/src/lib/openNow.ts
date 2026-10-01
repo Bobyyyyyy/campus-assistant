@@ -2,6 +2,13 @@ import type { Hours } from "../services/api";
 
 const DAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 
+
+/**
+ * 
+ * @param hours open hours of PoI
+ * @param now current date
+ * @returns true if the PoI is open, false otherwise
+ */
 export function isOpenNow(hours: Hours | null | undefined, now: Date = new Date()): boolean {
   if (!hours) return true;
   const pythonWeekday = (now.getDay() + 6) % 7;

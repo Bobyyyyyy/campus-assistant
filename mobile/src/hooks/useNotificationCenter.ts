@@ -22,9 +22,8 @@ export type AppNotification =
 
 /**
  * App-wide, foreground-only notification center. A single timer runs a set
- * of independent checkers (proximity to a preferred-category POI, upcoming
- * calendar event countdown) and queues whatever they find, so two checkers
- * firing on the same tick don't clobber each other.
+ * of independent checkers and queues whatever they find, so two checkers
+ * firing on the same tick don't cancel each other.
  */
 export function useNotificationCenter() {
   const [queue, setQueue] = useState<AppNotification[]>([]);

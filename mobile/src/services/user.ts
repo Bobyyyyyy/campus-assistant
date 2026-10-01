@@ -5,6 +5,10 @@ const USER_ID_KEY = "userId";
 const USER_NAME_KEY = "userName";
 const PREF_CATEGORY_KEY = "preferredCategory";
 
+/**
+ * 
+ * @returns an user name and ID if saved in AsyncStorage
+ */
 export async function getSavedUser(): Promise<{ id: string; name: string } | null> {
   const id = await AsyncStorage.getItem(USER_ID_KEY);
   const name = await AsyncStorage.getItem(USER_NAME_KEY);
@@ -12,6 +16,12 @@ export async function getSavedUser(): Promise<{ id: string; name: string } | nul
   return { id, name };
 }
 
+
+/**
+ * 
+ * @param name name of the user you want to register
+ * @returns the id and the name of the registered user
+ */
 export async function registerUser(name: string): Promise<{ id: string; name: string }> {
   const id = await createUser(name);
   await AsyncStorage.setItem(USER_ID_KEY, id);
@@ -19,15 +29,27 @@ export async function registerUser(name: string): Promise<{ id: string; name: st
   return { id, name };
 }
 
+
+/**
+ * remove user from AsyncStorage
+ */
 export async function clearUser(): Promise<void> {
   await AsyncStorage.removeItem("userId");
   await AsyncStorage.removeItem("userName");
 }
 
+/**
+ * removes everything from Asyncstorage
+ */
 export async function clearAllStorage(): Promise<void> {
   await AsyncStorage.clear();
 }
 
+
+/**
+ * 
+ * @param category PoI category to set as favorite 
+ */
 export async function savePreferredCategory(category: string | null): Promise<void> {
   if (category === null) {
     await AsyncStorage.removeItem(PREF_CATEGORY_KEY);
@@ -36,6 +58,11 @@ export async function savePreferredCategory(category: string | null): Promise<vo
   }
 }
 
+
+/**
+ * 
+ * @returns PoI category set as favorite
+ */
 export async function getPreferredCategory(): Promise<string | null> {
   return AsyncStorage.getItem(PREF_CATEGORY_KEY);
 }
@@ -48,7 +75,12 @@ type LogEventInput = {
   lon?: number | null;
 };
 
-/** Fire-and-forget: logging must never break the UI. */
+
+/**
+ * 
+ * @param input event to log in the DB
+ * fire-and-forget so the UI never gets blocked
+ */
 export function logEvent(input: LogEventInput): void {
   getSavedUser()
     .then((user) => {

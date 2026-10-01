@@ -18,15 +18,28 @@ function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promi
   ]);
 }
 
+/**
+ * 
+ * @returns current location mode
+ */
 export async function getLocationMode(): Promise<LocationMode> {
   const mode = await AsyncStorage.getItem(MODE_KEY);
   return mode === "simulated" ? "simulated" : "real";
 }
 
+/**
+ * 
+ * @param mode new location mode
+ */
 export async function setLocationMode(mode: LocationMode): Promise<void> {
   await AsyncStorage.setItem(MODE_KEY, mode);
 }
 
+
+/**
+ * 
+ * @returns simulated position
+ */
 export async function getSimulatedLocation(): Promise<Coords | null> {
   const [lat, lon] = await Promise.all([
     AsyncStorage.getItem(SIM_LAT_KEY),
@@ -36,26 +49,41 @@ export async function getSimulatedLocation(): Promise<Coords | null> {
   return { lat: Number(lat), lon: Number(lon) };
 }
 
+/**
+ * 
+ * @param lat latitude of simulated position
+ * @param lon longitude of simulated position
+ */
 export async function setSimulatedLocation(lat: number, lon: number): Promise<void> {
   await AsyncStorage.setItem(SIM_LAT_KEY, String(lat));
   await AsyncStorage.setItem(SIM_LON_KEY, String(lon));
 }
 
+
+/**
+ * 
+ * @returns location-aware privacy level
+ */
 export async function getPrivacyLevel(): Promise<PrivacyLevel> {
   const level = await AsyncStorage.getItem(PRIVACY_LEVEL_KEY);
   if (level === "low" || level === "medium" || level === "high") return level;
   return "off";
 }
 
+
+/**
+ * 
+ * @param level new location-aware privacy level
+ */
 export async function setPrivacyLevel(level: PrivacyLevel): Promise<void> {
   await AsyncStorage.setItem(PRIVACY_LEVEL_KEY, level);
 }
 
+
 /**
  * The device/simulated position with no privacy protection applied — used
- * only where the true position is genuinely needed (e.g. showing "real vs
- * protected" side by side in the privacy settings screen for the demo).
- * Everything else must go through getCurrentLocation().
+ * only where the true position is genuinely needed. 
+ * @returns 
  */
 export async function getRawCurrentLocation(): Promise<Coords> {
   const mode = await getLocationMode();
@@ -63,6 +91,7 @@ export async function getRawCurrentLocation(): Promise<Coords> {
     const sim = await getSimulatedLocation();
     if (sim) return sim;
   }
+
 
   const { status } = await Location.requestForegroundPermissionsAsync();
   if (status !== "granted") {
@@ -79,11 +108,9 @@ export async function getRawCurrentLocation(): Promise<Coords> {
 }
 
 /**
- * Single entry point every screen should use to get "where the user is":
+ * Single entry point every screen should use to get where the user is:
  * transparently returns the simulated point when that mode is active,
- * otherwise falls back to the real GPS position — and applies the
- * configured location-privacy protection (planar Laplace perturbation)
- * before handing the coordinate to the rest of the app.
+ * @returns simulated/real position of the user
  */
 export async function getCurrentLocation(): Promise<Coords> {
   const raw = await getRawCurrentLocation();
