@@ -1,21 +1,27 @@
 import { useEffect, useState } from "react";
-import { View, Text, ScrollView, StyleSheet, ActivityIndicator, TouchableOpacity, Linking } from "react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { View, Text, ScrollView, StyleSheet, TouchableOpacity, Linking } from "react-native";
+import { useLocalSearchParams } from "expo-router";
 import { getPOI, POIDetail } from "../src/services/api";
 import { logEvent } from "../src/services/user";
+import { labelForCategory } from "../src/lib/categories";
+import LoadingView from "../src/components/LoadingView";
+import ScreenHeader from "../src/components/ScreenHeader";
 
 const DAYS: { key: string; label: string }[] = [
-  { key: "mon", label: "Lunedì" },
-  { key: "tue", label: "Martedì" },
-  { key: "wed", label: "Mercoledì" },
-  { key: "thu", label: "Giovedì" },
-  { key: "fri", label: "Venerdì" },
-  { key: "sat", label: "Sabato" },
-  { key: "sun", label: "Domenica" },
+  { key: "mon", label: "Monday" },
+  { key: "tue", label: "Tuesday" },
+  { key: "wed", label: "Wednesday" },
+  { key: "thu", label: "Thursday" },
+  { key: "fri", label: "Friday" },
+  { key: "sat", label: "Saturday" },
+  { key: "sun", label: "Sunday" },
 ];
 
+/*
+* Transoforms open slots in a readable and printable format 
+*/
 function formatSlots(slots: [string, string][] | undefined): string {
-  if (!slots || slots.length === 0) return "Chiuso";
+  if (!slots || slots.length === 0) return "Closed";
   return slots.map(([open, close]) => `${open}–${close}`).join(", ");
 }
 
@@ -24,7 +30,6 @@ export default function PoiDetailScreen() {
   const [poi, setPoi] = useState<POIDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const router = useRouter();
 
   useEffect(() => {
     if (!id) return;
@@ -42,18 +47,12 @@ export default function PoiDetailScreen() {
       .finally(() => setLoading(false));
   }, [id]);
 
-  if (loading) {
-    return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" />
-      </View>
-    );
-  }
+  if (loading) return <LoadingView />;
 
   if (error || !poi) {
     return (
       <View style={styles.centered}>
-        <Text>Errore: {error ?? "POI non trovato"}</Text>
+        <Text>Error: {error ?? "PoI not found"}</Text>
       </View>
     );
   }
@@ -62,22 +61,20 @@ export default function PoiDetailScreen() {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ padding: 20 }}>
-      <TouchableOpacity onPress={() => router.back()} style={styles.back}>
-        <Text style={styles.backText}>‹ Indietro</Text>
-      </TouchableOpacity>
+      <ScreenHeader />
 
       <Text style={styles.name}>{poi.name}</Text>
-      <Text style={styles.category}>{poi.category}</Text>
+      <Text style={styles.category}>{labelForCategory(poi.category)}</Text>
 
       {poi.address ? (
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Indirizzo</Text>
+          <Text style={styles.sectionTitle}>Address</Text>
           <Text style={styles.text}>{poi.address}</Text>
         </View>
       ) : null}
 
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Orari</Text>
+        <Text style={styles.sectionTitle}>Opening hours</Text>
         {poi.hours ? (
           <View style={styles.table}>
             {DAYS.map((day) => (
@@ -88,12 +85,12 @@ export default function PoiDetailScreen() {
             ))}
           </View>
         ) : (
-          <Text style={styles.text}>Sempre disponibile</Text>
+          <Text style={styles.text}>Always available</Text>
         )}
       </View>
 
       <TouchableOpacity style={styles.mapsButton} onPress={() => Linking.openURL(mapsUrl)}>
-        <Text style={styles.mapsButtonText}>Apri percorso su Maps</Text>
+        <Text style={styles.mapsButtonText}>Open directions in Maps</Text>
       </TouchableOpacity>
     </ScrollView>
   );
@@ -102,8 +99,6 @@ export default function PoiDetailScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "white" },
   centered: { flex: 1, justifyContent: "center", alignItems: "center" },
-  back: { marginBottom: 12 },
-  backText: { color: "#0077cc", fontSize: 16 },
   name: { fontSize: 26, fontWeight: "bold", marginBottom: 4 },
   category: { fontSize: 16, color: "#777", marginBottom: 20 },
   section: { marginBottom: 24 },

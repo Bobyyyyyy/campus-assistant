@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-import { View, Text, FlatList, StyleSheet, ActivityIndicator, TouchableOpacity } from "react-native";
-import { useRouter } from "expo-router";
+import { View, Text, FlatList, StyleSheet, TouchableOpacity } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
 import {
   getUserHistory,
@@ -10,31 +9,19 @@ import {
 } from "../src/services/api";
 import { getSavedUser } from "../src/services/user";
 import { eventTypeLabel, reasonLabel } from "../src/lib/eventLabels";
-import { colorForCategory } from "../src/lib/categories";
-
-const WEEKDAYS_SHORT = ["Dom", "Lun", "Mar", "Mer", "Gio", "Ven", "Sab"];
-
-function pad(n: number): string {
-  return String(n).padStart(2, "0");
-}
-
-function formatTimestamp(iso: string): string {
-  const d = new Date(iso);
-  return `${WEEKDAYS_SHORT[d.getDay()]} ${pad(d.getDate())}/${pad(d.getMonth() + 1)} ${pad(
-    d.getHours()
-  )}:${pad(d.getMinutes())}`;
-}
+import { colorForCategory, labelForCategory } from "../src/lib/categories";
+import { formatDateTime } from "../src/lib/dateFormat";
+import LoadingView from "../src/components/LoadingView";
+import ScreenHeader from "../src/components/ScreenHeader";
 
 const FEEDBACK_OPTIONS: { value: Feedback; icon: keyof typeof MaterialIcons.glyphMap; label: string; color: string }[] = [
-  { value: "useful", icon: "thumb-up", label: "Utile", color: "#1a7a3a" },
-  { value: "not_useful", icon: "thumb-down", label: "Non utile", color: "#a33" },
-  { value: "saved", icon: "bookmark", label: "Salvato", color: "#0077cc" },
-  { value: "ignored", icon: "visibility-off", label: "Ignorato", color: "#888" },
+  { value: "useful", icon: "thumb-up", label: "Useful", color: "#1a7a3a" },
+  { value: "not_useful", icon: "thumb-down", label: "Not useful", color: "#a33" },
+  { value: "saved", icon: "bookmark", label: "Saved", color: "#0077cc" },
+  { value: "ignored", icon: "visibility-off", label: "Ignored", color: "#888" },
 ];
 
 export default function HistoryScreen() {
-  const router = useRouter();
-  const [userId, setUserId] = useState<string | null>(null);
   const [entries, setEntries] = useState<HistoryEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -43,10 +30,9 @@ export default function HistoryScreen() {
     getSavedUser()
       .then((user) => {
         if (!user) {
-          setError("Nessun utente salvato");
+          setError("No saved user");
           return;
         }
-        setUserId(user.id);
         return getUserHistory(user.id);
       })
       .then((data) => {
@@ -67,37 +53,28 @@ export default function HistoryScreen() {
     });
   }
 
-  if (loading) {
-    return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" />
-      </View>
-    );
-  }
+  if (loading) return <LoadingView />;
 
   return (
     <View style={styles.container}>
-      <TouchableOpacity onPress={() => router.back()} style={styles.back}>
-        <Text style={styles.backText}>‹ Indietro</Text>
-      </TouchableOpacity>
-      <Text style={styles.title}>Storico suggerimenti</Text>
-      <Text style={styles.hint}>
-        Suggerimenti ricevuti e PoI selezionati. Per i suggerimenti puoi indicare un feedback.
-      </Text>
+      <ScreenHeader
+        title="Suggestion history"
+        hint="Suggestions received and PoIs selected. You can give feedback on suggestions."
+      />
 
-      {error && <Text style={styles.errorBanner}>Errore: {error}</Text>}
+      {error && <Text style={styles.errorBanner}>Error: {error}</Text>}
 
       <FlatList
         data={entries}
         keyExtractor={(e) => String(e.id)}
         ListEmptyComponent={
-          !error ? <Text style={styles.empty}>Nessun evento registrato finora.</Text> : null
+          !error ? <Text style={styles.empty}>No events recorded yet.</Text> : null
         }
         renderItem={({ item }) => (
           <View style={styles.row}>
             <View style={styles.rowHeader}>
               <Text style={styles.rowType}>{eventTypeLabel(item.event_type)}</Text>
-              <Text style={styles.rowTime}>{formatTimestamp(item.timestamp)}</Text>
+              <Text style={styles.rowTime}>{formatDateTime(item.timestamp)}</Text>
             </View>
 
             {item.poi_name ? (
@@ -106,7 +83,7 @@ export default function HistoryScreen() {
                 {item.poi_category && (
                   <Text style={{ color: colorForCategory(item.poi_category) }}>
                     {" "}
-                    · {item.poi_category}
+                    · {labelForCategory(item.poi_category)}
                   </Text>
                 )}
               </Text>
@@ -148,11 +125,6 @@ export default function HistoryScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "white", paddingTop: 50, paddingHorizontal: 20 },
-  centered: { flex: 1, justifyContent: "center", alignItems: "center" },
-  back: { marginBottom: 12 },
-  backText: { color: "#0077cc", fontSize: 16 },
-  title: { fontSize: 24, fontWeight: "bold", marginBottom: 6 },
-  hint: { fontSize: 13, color: "#777", marginBottom: 16 },
   errorBanner: {
     backgroundColor: "#fdecea", color: "#a33", padding: 10, borderRadius: 8,
     marginBottom: 12, fontSize: 13,

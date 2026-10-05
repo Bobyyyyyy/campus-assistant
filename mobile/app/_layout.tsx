@@ -1,25 +1,26 @@
 import { useEffect, useState } from "react";
-import { View, Text, ActivityIndicator, TouchableOpacity, StyleSheet } from "react-native";
-import { Stack, useRouter, useSegments } from "expo-router";
+import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
+import { Stack, useRouter } from "expo-router";
 import { MaterialIcons } from "@expo/vector-icons";
 import { getSavedUser } from "../src/services/user";
 import { useNotificationCenter } from "../src/hooks/useNotificationCenter";
+import LoadingView from "../src/components/LoadingView";
 
 function notificationText(
   notification: NonNullable<ReturnType<typeof useNotificationCenter>["notification"]>
 ): string {
   if (notification.kind === "proximity") {
-    return `Sei vicino a ${notification.poi.name} (aperta ora) · a ${Math.round(
+    return `You're near ${notification.poi.name} (open now) · ${Math.round(
       notification.distance
-    )} m`;
+    )} m away`;
   }
   if (notification.kind === "geofence") {
-    const event = notification.transition === "enter" ? "Ingresso rilevato" : "Uscita rilevata";
-    return `Regola "${notification.geofence.name}": ${event}`;
+    const event = notification.transition === "enter" ? "Entry detected" : "Exit detected";
+    return `Rule "${notification.geofence.name}": ${event}`;
   }
   const distancePart =
-    notification.distance != null ? ` · a ${Math.round(notification.distance)} m` : "";
-  return `${notification.event.title} tra ${notification.minutesLeft} min${distancePart}`;
+    notification.distance != null ? ` · ${Math.round(notification.distance)} m away` : "";
+  return `${notification.event.title} in ${notification.minutesLeft} min${distancePart}`;
 }
 
 function notificationIcon(
@@ -39,18 +40,11 @@ export default function RootLayout() {
   const { notification, dismiss } = useNotificationCenter();
 
   useEffect(() => {
-  console.log("Checking for saved user...");
-  getSavedUser()
-    .then((user) => {
-      console.log("getSavedUser result:", user);
-      setHasUser(user !== null);
-      setChecking(false);
-    })
-    .catch((err) => {
-      console.log("getSavedUser ERROR:", err);
-      setChecking(false);  
-    });
-}, []);
+    getSavedUser()
+      .then((user) => setHasUser(user !== null))
+      .catch((err) => console.log("getSavedUser ERROR:", err))
+      .finally(() => setChecking(false));
+  }, []);
 
   useEffect(() => {
     if (checking) return;
@@ -59,13 +53,7 @@ export default function RootLayout() {
     }
   }, [checking, hasUser]);
 
-  if (checking) {
-    return (
-      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-        <ActivityIndicator size="large" />
-      </View>
-    );
-  }
+  if (checking) return <LoadingView />;
 
   return (
     <View style={{ flex: 1 }}>

@@ -5,7 +5,6 @@ import {
   TextInput,
   FlatList,
   StyleSheet,
-  ActivityIndicator,
   TouchableOpacity,
   Linking,
   Alert,
@@ -19,7 +18,6 @@ import {
   deleteCalendarEvent,
   getCalendarEvents,
   getNextCalendarEvent,
-  getPOIsByName,
   type CalendarEventEntry,
   type NextCalendarEvent,
   type POI,
@@ -27,46 +25,51 @@ import {
 import { getSavedUser } from "../../src/services/user";
 import { getCurrentLocation } from "../../src/services/location";
 import { haversineMeters } from "../../src/lib/geo";
-import { colorForCategory } from "../../src/lib/categories";
+import { colorForCategory, labelForCategory } from "../../src/lib/categories";
+import { formatDateTime, formatPickerValue } from "../../src/lib/dateFormat";
+import LoadingView from "../../src/components/LoadingView";
+import PoiPicker from "../../src/components/PoiPicker";
+
+/**
+ * Calendar screen: the user's personal schedule. It shows the next event with a
+ * live countdown, directions and a "you might be late" warning, a form to add
+ * events (optionally linked to a PoI) and the list of all events with delete.
+ */
 
 const NEAR_START_MINUTES = 20;
 const FAR_DISTANCE_M = 300;
 
-const WEEKDAYS_SHORT = ["Dom", "Lun", "Mar", "Mer", "Gio", "Ven", "Sab"];
-
-function pad(n: number): string {
-  return String(n).padStart(2, "0");
-}
-
-function formatDateTime(iso: string): string {
-  const d = new Date(iso);
-  return `${WEEKDAYS_SHORT[d.getDay()]} ${pad(d.getDate())}/${pad(d.getMonth() + 1)} ${pad(
-    d.getHours()
-  )}:${pad(d.getMinutes())}`;
-}
-
-function formatPickerValue(d: Date | null): string {
-  if (!d) return "Seleziona";
-  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(
-    d.getHours()
-  )}:${pad(d.getMinutes())}`;
-}
-
+/**
+ * Minutes left before an event starts.
+ * @param iso start time of the event, as an ISO string
+ * @param now current time in milliseconds
+ * @returns the rounded number of minutes, negative if the event already started
+ */
 function minutesUntil(iso: string, now: number): number {
   return Math.round((new Date(iso).getTime() - now) / 60000);
 }
 
+/**
+ * Human-readable countdown to the start of an event.
+ * @param iso start time of the event, as an ISO string
+ * @param now current time in milliseconds
+ * @returns "in progress", "in N min" or "in Nh Mm"
+ */
 function countdownLabel(iso: string, now: number): string {
   const minutes = minutesUntil(iso, now);
-  if (minutes < 0) return "in corso";
-  if (minutes < 60) return `tra ${minutes} min`;
+  if (minutes < 0) return "in progress";
+  if (minutes < 60) return `in ${minutes} min`;
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
-  return `tra ${hours}h${rest > 0 ? ` ${rest}m` : ""}`;
+  return `in ${hours}h${rest > 0 ? ` ${rest}m` : ""}`;
 }
 
 type PickerTarget = "start" | "end" | null;
 
+/**
+ * Screen component: loads the user's events, keeps the countdown up to date
+ * locally (no refetch) and renders the next event card, the form and the list.
+ */
 export default function CalendarScreen() {
   const router = useRouter();
 
@@ -78,9 +81,8 @@ export default function CalendarScreen() {
 
   const [title, setTitle] = useState("");
   const [room, setRoom] = useState("");
-  const [poiQuery, setPoiQuery] = useState("");
-  const [poiResults, setPoiResults] = useState<POI[]>([]);
   const [selectedPoi, setSelectedPoi] = useState<POI | null>(null);
+  const [poiPickerKey, setPoiPickerKey] = useState(0);
   const [startDate, setStartDate] = useState<Date | null>(null);
   const [endDate, setEndDate] = useState<Date | null>(null);
   const [saving, setSaving] = useState(false);
@@ -98,6 +100,11 @@ export default function CalendarScreen() {
     return () => clearInterval(interval);
   }, []);
 
+  /**
+   * Reloads the next event and the full event list from the backend and
+   * clears the last distance check, which no longer applies.
+   * @param id id of the current user
+   */
   function refresh(id: string) {
     Promise.all([getNextCalendarEvent(id), getCalendarEvents(id)])
       .then(([next, list]) => {
@@ -112,7 +119,7 @@ export default function CalendarScreen() {
     getSavedUser()
       .then((user) => {
         if (!user) {
-          setError("Nessun utente salvato");
+          setError("No saved user");
           return;
         }
         setUserId(user.id);
@@ -122,25 +129,22 @@ export default function CalendarScreen() {
       .finally(() => setLoading(false));
   }, []);
 
-  useEffect(() => {
-    const trimmed = poiQuery.trim();
-    if (trimmed.length === 0) {
-      setPoiResults([]);
-      return;
-    }
-    const timeout = setTimeout(() => {
-      getPOIsByName(trimmed)
-        .then((data) => setPoiResults(data.slice(0, 6)))
-        .catch(() => setPoiResults([]));
-    }, 250);
-    return () => clearTimeout(timeout);
-  }, [poiQuery]);
-
+  /**
+   * Opens the date picker for the start or the end of the event.
+   * @param target which of the two dates is being edited
+   */
   function openPicker(target: "start" | "end") {
     setPickerTarget(target);
     setPickerStage("date");
   }
 
+  /**
+   * Stores the date chosen in the picker. Android cannot pick date and time at
+   * once, so it asks for the date first and then for the time; iOS updates the
+   * value on every change of the spinner.
+   * @param event picker event, used to detect that the user dismissed the dialog
+   * @param selected the date (or time) chosen by the user
+   */
   function handlePickerChange(event: DateTimePickerEvent, selected?: Date) {
     if (Platform.OS === "android") {
       if (event.type === "dismissed" || !selected || !pickerTarget) {
@@ -171,14 +175,21 @@ export default function CalendarScreen() {
     }
   }
 
+  /**
+   * Closes the iOS picker, which has no confirm step of its own .
+   */
   function closeIosPicker() {
     setPickerTarget(null);
   }
 
+  /**
+   * Validates the form (title and start date are required) and creates the
+   * event on the backend, then clears the form and reloads the lists.
+   */
   function handleSubmit() {
     if (!userId) return;
     if (title.trim().length === 0 || !startDate) {
-      setFormError("Titolo e data/ora di inizio sono obbligatori");
+      setFormError("Title and start date/time are required");
       return;
     }
     setSaving(true);
@@ -194,7 +205,7 @@ export default function CalendarScreen() {
       .then(() => {
         setTitle("");
         setRoom("");
-        setPoiQuery("");
+        setPoiPickerKey((k) => k + 1);
         setSelectedPoi(null);
         setStartDate(null);
         setEndDate(null);
@@ -204,12 +215,16 @@ export default function CalendarScreen() {
       .finally(() => setSaving(false));
   }
 
+  /**
+   * Asks for confirmation and, if confirmed, deletes the event and reloads the lists.
+   * @param ev the event to delete
+   */
   function handleDelete(ev: CalendarEventEntry) {
     if (!userId) return;
-    Alert.alert("Eliminare impegno?", ev.title, [
-      { text: "Annulla", style: "cancel" },
+    Alert.alert("Delete event?", ev.title, [
+      { text: "Cancel", style: "cancel" },
       {
-        text: "Elimina",
+        text: "Delete",
         style: "destructive",
         onPress: () =>
           deleteCalendarEvent(ev.id)
@@ -219,6 +234,10 @@ export default function CalendarScreen() {
     ]);
   }
 
+  /**
+   * Measures the distance between the user's current location (real, simulated
+   * or privacy-protected) and the place of the next event.
+   */
   async function handleCheckDistance() {
     if (!nextEvent?.lat || !nextEvent?.lon) return;
     setLocating(true);
@@ -232,6 +251,9 @@ export default function CalendarScreen() {
     }
   }
 
+  /**
+   * Opens Google Maps with directions to the place of the next event.
+   */
   function openDirections() {
     if (!nextEvent?.lat || !nextEvent?.lon) return;
     Linking.openURL(
@@ -239,6 +261,10 @@ export default function CalendarScreen() {
     );
   }
 
+  /**
+   * Opens the nearby services screen centered on the place of the next event,
+   * instead of on the user's own position.
+   */
   function openNearby() {
     if (!nextEvent?.lat || !nextEvent?.lon) return;
     router.push(`/nearby?lat=${nextEvent.lat}&lon=${nextEvent.lon}`);
@@ -247,13 +273,7 @@ export default function CalendarScreen() {
   const isSoon = nextEvent ? minutesUntil(nextEvent.start_time, now) <= NEAR_START_MINUTES : false;
   const isFar = distance !== null && distance > FAR_DISTANCE_M;
 
-  if (loading) {
-    return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" />
-      </View>
-    );
-  }
+  if (loading) return <LoadingView />;
 
   return (
     <FlatList
@@ -263,22 +283,22 @@ export default function CalendarScreen() {
       keyExtractor={(item) => String(item.id)}
       ListHeaderComponent={
         <>
-          <Text style={styles.title}>Calendario</Text>
+          <Text style={styles.title}>Calendar</Text>
           <Text style={styles.subtitle}>
-            Agenda dei tuoi impegni. Collegando un PoI, il prossimo impegno mostra il percorso e
-            i servizi nelle vicinanze.
+            Your schedule. When you link a PoI, the next event shows directions and the services
+            nearby.
           </Text>
 
-          {error && <Text style={styles.errorBanner}>Errore: {error}</Text>}
+          {error && <Text style={styles.errorBanner}>Error: {error}</Text>}
 
           <View style={styles.card}>
-            <Text style={styles.sectionLabel}>Prossimo impegno</Text>
+            <Text style={styles.sectionLabel}>Next event</Text>
             {!nextEvent ? (
-              <Text style={styles.empty}>Nessun impegno futuro in agenda.</Text>
+              <Text style={styles.empty}>No upcoming events in your schedule.</Text>
             ) : (
               <View>
                 <View style={styles.nextHeaderRow}>
-                  <Text style={styles.nextTitle}>{nextEvent.title}</Text>
+                 <Text style={styles.nextTitle}>{nextEvent.title}</Text>
                   <View style={styles.countdownBadge}>
                     <Text style={styles.countdownText}>
                       {countdownLabel(nextEvent.start_time, now)}
@@ -297,14 +317,14 @@ export default function CalendarScreen() {
                           { color: colorForCategory(nextEvent.poi_category) },
                         ]}
                       >
-                        {nextEvent.poi_category}
+                        {labelForCategory(nextEvent.poi_category)}
                       </Text>
                     </View>
                   )}
                 </View>
                 <Text style={styles.meta}>
                   {formatDateTime(nextEvent.start_time)}
-                  {nextEvent.room ? ` · Aula ${nextEvent.room}` : ""}
+                  {nextEvent.room ? ` · Room ${nextEvent.room}` : ""}
                   {nextEvent.poi_name ? ` · ${nextEvent.poi_name}` : ""}
                 </Text>
 
@@ -312,14 +332,14 @@ export default function CalendarScreen() {
                   <View style={styles.warningBox}>
                     <MaterialIcons name="warning" size={16} color="#92620a" />
                     <Text style={styles.warningText}>
-                      Sei a {Math.round(distance!)} m dall'aula e l'impegno inizia{" "}
-                      {countdownLabel(nextEvent.start_time, now)}: potresti fare tardi.
+                      You're {Math.round(distance!)} m from the room and the event starts{" "}
+                      {countdownLabel(nextEvent.start_time, now)}: you might be late.
                     </Text>
                   </View>
                 )}
                 {distance !== null && !isFar && (
                   <Text style={styles.distanceOk}>
-                    Sei a circa {Math.round(distance)} m dall'aula.
+                    You're about {Math.round(distance)} m from the room.
                   </Text>
                 )}
 
@@ -327,13 +347,13 @@ export default function CalendarScreen() {
                   {nextEvent.lat && nextEvent.lon && (
                     <TouchableOpacity style={styles.primaryButton} onPress={openDirections}>
                       <MaterialIcons name="directions" size={16} color="white" />
-                      <Text style={styles.primaryButtonText}>Percorso</Text>
+                      <Text style={styles.primaryButtonText}>Directions</Text>
                     </TouchableOpacity>
                   )}
                   {nextEvent.lat && nextEvent.lon && (
                     <TouchableOpacity style={styles.secondaryButton} onPress={openNearby}>
                       <MaterialIcons name="near-me" size={16} color="#333" />
-                      <Text style={styles.secondaryButtonText}>Servizi vicini</Text>
+                      <Text style={styles.secondaryButtonText}>Nearby services</Text>
                     </TouchableOpacity>
                   )}
                   {nextEvent.lat && nextEvent.lon && (
@@ -344,7 +364,7 @@ export default function CalendarScreen() {
                     >
                       <MaterialIcons name="my-location" size={16} color="#333" />
                       <Text style={styles.secondaryButtonText}>
-                        {locating ? "Localizzazione..." : "Controlla distanza"}
+                        {locating ? "Locating..." : "Check distance"}
                       </Text>
                     </TouchableOpacity>
                   )}
@@ -354,85 +374,31 @@ export default function CalendarScreen() {
           </View>
 
           <View style={styles.formCard}>
-            <Text style={styles.sectionLabel}>Nuovo impegno</Text>
+            <Text style={styles.sectionLabel}>New event</Text>
 
-            <Text style={styles.fieldLabel}>Titolo</Text>
+            <Text style={styles.fieldLabel}>Title</Text>
             <TextInput
               style={styles.input}
               value={title}
               onChangeText={setTitle}
-              placeholder="Es. Lezione Sistemi Context-Aware"
+              placeholder="E.g. Context-Aware Systems lecture"
             />
 
-            <Text style={styles.fieldLabel}>Aula</Text>
+            <Text style={styles.fieldLabel}>Room</Text>
             <TextInput style={styles.input} value={room} onChangeText={setRoom} />
 
-            <Text style={styles.fieldLabel}>PoI collegato</Text>
-            {selectedPoi ? (
-              <View style={styles.selectedPoi}>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.selectedPoiText} numberOfLines={2}>
-                    {selectedPoi.name}
-                  </Text>
-                  {selectedPoi.address && (
-                    <Text style={styles.selectedPoiAddress} numberOfLines={1}>
-                      {selectedPoi.address}
-                    </Text>
-                  )}
-                </View>
-                <TouchableOpacity
-                  onPress={() => {
-                    setSelectedPoi(null);
-                    setPoiQuery("");
-                  }}
-                >
-                  <MaterialIcons name="close" size={18} color="#888" />
-                </TouchableOpacity>
-              </View>
-            ) : (
-              <TextInput
-                style={styles.input}
-                value={poiQuery}
-                onChangeText={setPoiQuery}
-                placeholder="Cerca per nome..."
-              />
-            )}
-            {!selectedPoi && poiResults.length > 0 && (
-              <View style={styles.poiDropdown}>
-                {poiResults.map((p) => (
-                  <TouchableOpacity
-                    key={p.id}
-                    style={styles.poiOption}
-                    onPress={() => {
-                      setSelectedPoi(p);
-                      setPoiResults([]);
-                    }}
-                  >
-                    <Text style={styles.poiOptionText} numberOfLines={3}>
-                      {p.name}
-                    </Text>
-                    {p.address && (
-                      <Text style={styles.poiOptionAddress} numberOfLines={1}>
-                        {p.address}
-                      </Text>
-                    )}
-                    <Text style={[styles.poiOptionCategory, { color: colorForCategory(p.category) }]}>
-                      {p.category}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-            )}
+            <Text style={styles.fieldLabel}>Linked PoI</Text>
+            <PoiPicker key={poiPickerKey} selected={selectedPoi} onSelect={setSelectedPoi} />
 
             <View style={styles.dateRow}>
               <View style={styles.dateField}>
-                <Text style={styles.fieldLabel}>Inizio</Text>
+                <Text style={styles.fieldLabel}>Start</Text>
                 <TouchableOpacity style={styles.dateButton} onPress={() => openPicker("start")}>
                   <Text style={styles.dateButtonText}>{formatPickerValue(startDate)}</Text>
                 </TouchableOpacity>
               </View>
               <View style={styles.dateField}>
-                <Text style={styles.fieldLabel}>Fine (opz.)</Text>
+                <Text style={styles.fieldLabel}>End (optional)</Text>
                 <TouchableOpacity style={styles.dateButton} onPress={() => openPicker("end")}>
                   <Text style={styles.dateButtonText}>{formatPickerValue(endDate)}</Text>
                 </TouchableOpacity>
@@ -451,7 +417,7 @@ export default function CalendarScreen() {
             )}
             {Platform.OS === "ios" && pickerTarget && (
               <TouchableOpacity style={styles.doneButton} onPress={closeIosPicker}>
-                <Text style={styles.doneButtonText}>Fatto</Text>
+                <Text style={styles.doneButtonText}>Done</Text>
               </TouchableOpacity>
             )}
 
@@ -463,12 +429,12 @@ export default function CalendarScreen() {
               disabled={saving}
             >
               <MaterialIcons name="add" size={18} color="white" />
-              <Text style={styles.addButtonText}>Aggiungi</Text>
+              <Text style={styles.addButtonText}>Add</Text>
             </TouchableOpacity>
           </View>
 
-          <Text style={styles.sectionLabel}>I tuoi impegni</Text>
-          {events.length === 0 && <Text style={styles.empty}>Nessun impegno in agenda.</Text>}
+          <Text style={styles.sectionLabel}>Your events</Text>
+          {events.length === 0 && <Text style={styles.empty}>No events in your schedule.</Text>}
         </>
       }
       renderItem={({ item }) => (
@@ -477,7 +443,7 @@ export default function CalendarScreen() {
             <Text style={styles.eventTitle}>{item.title}</Text>
             <Text style={styles.eventMeta}>
               {formatDateTime(item.start_time)}
-              {item.room ? ` · Aula ${item.room}` : ""}
+              {item.room ? ` · Room ${item.room}` : ""}
               {item.poi_name ? ` · ${item.poi_name}` : ""}
             </Text>
           </View>
@@ -492,7 +458,6 @@ export default function CalendarScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "white" },
-  centered: { flex: 1, justifyContent: "center", alignItems: "center" },
   title: { fontSize: 24, fontWeight: "bold", marginBottom: 4 },
   subtitle: { fontSize: 13, color: "#777", marginBottom: 16 },
   errorBanner: {
@@ -563,38 +528,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     backgroundColor: "white",
   },
-  selectedPoi: {
-    minHeight: 42,
-    borderWidth: 1,
-    borderColor: "#0077cc",
-    backgroundColor: "#0077cc0d",
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 8,
-  },
-  selectedPoiText: { fontSize: 14, color: "#222" },
-  selectedPoiAddress: { fontSize: 12, color: "#777", marginTop: 2 },
-  poiDropdown: {
-    borderWidth: 1,
-    borderColor: "#eee",
-    borderRadius: 8,
-    backgroundColor: "white",
-    marginTop: 4,
-    overflow: "hidden",
-  },
-  poiOption: {
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: "#f2f2f2",
-  },
-  poiOptionText: { fontSize: 14 },
-  poiOptionAddress: { fontSize: 12, color: "#888", marginTop: 2 },
-  poiOptionCategory: { fontSize: 11, fontWeight: "600", marginTop: 3 },
   dateRow: { flexDirection: "row", gap: 12 },
   dateField: { flex: 1 },
   dateButton: {

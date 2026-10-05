@@ -8,9 +8,19 @@ import { isInsideGeofence } from "../lib/geofence";
 import { getPreferredCategory, getSavedUser, logEvent } from "../services/user";
 import { registerNotificationTrigger } from "../services/notificationTrigger";
 
+
+/**
+ * Centralized foreground notification center module.
+ * Periodically monitors the user's location to evaluate three independent conditions:
+ * proximity to preferred, open points of interest (POIs), calendar event reminders
+ * at specified step intervals, and geofence boundary transitions (entry and exit).
+ * Discovered notifications are appended to a sequential queue featuring timed auto-dismissal.
+ */
+
+
 const POI_CACHE_KEY = "pois";
 const GEOFENCE_CACHE_KEY = "geofences";
-const TICK_INTERVAL_MS = 120000; // demo value; raise once verified (e.g. to 120000)
+const TICK_INTERVAL_MS = 120000; // lower (e.g. 20000) to speed up manual testing
 const PROXIMITY_RADIUS_M = 1000;
 const CALENDAR_REMINDER_STEP_MIN = 5;
 const AUTO_DISMISS_MS = 8000;
@@ -20,22 +30,25 @@ export type AppNotification =
   | { kind: "calendar"; event: NextCalendarEvent; minutesLeft: number; distance: number | null }
   | { kind: "geofence"; geofence: Geofence; transition: "enter" | "exit" };
 
-/**
- * App-wide, foreground-only notification center. A single timer runs a set
- * of independent checkers and queues whatever they find, so two checkers
- * firing on the same tick don't cancel each other.
+  /**
+ * Main hook orchestrating the notification polling cycle, managing
+ * the presentation queue, and exposing the active notification dismissal handler.
  */
 export function useNotificationCenter() {
   const [queue, setQueue] = useState<AppNotification[]>([]);
   const proximityNotified = useRef<Set<number>>(new Set());
   const calendarNotified = useRef<Set<string>>(new Set());
-  // null until the first check runs, so we can record a baseline without
-  // firing spurious "enter" notifications for fences the user was already in.
   const insideGeofences = useRef<Set<number> | null>(null);
 
   const enqueue = useCallback((n: AppNotification) => {
     setQueue((q) => [...q, n]);
   }, []);
+
+
+  /**
+  * Evaluates proximity to open POIs matching the user's preferred category
+  * that haven't been notified yet, computing distance via the Haversine formula.
+  */
 
   const checkProximity = useCallback(
     async (lat: number, lon: number) => {
@@ -70,6 +83,10 @@ export function useNotificationCenter() {
     [enqueue]
   );
 
+  /**
+   * Checks upcoming calendar events and enqueues reminders at configured step
+   * intervals prior to start time, calculating distance when coordinates exist.
+   */
   const checkCalendarReminder = useCallback(
     async (lat: number, lon: number) => {
       const user = await getSavedUser();
@@ -130,6 +147,11 @@ export function useNotificationCenter() {
     [enqueue]
   );
 
+
+  /**
+   * Obtains the user's current coordinates and executes all check routines
+   * concurrently while isolating individual errors to avoid aborting the cycle.
+   */
   const tick = useCallback(async () => {
     let loc;
     try {

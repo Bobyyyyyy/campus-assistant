@@ -1,15 +1,12 @@
 import { useEffect, useState } from "react";
-import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from "react-native";
+import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
 import { getSavedUser, clearUser, savePreferredCategory, getPreferredCategory } from "../../src/services/user";
 import { updatePreferredCategory } from "../../src/services/api";
+import LoadingView from "../../src/components/LoadingView";
+import { CATEGORIES } from "../../src/lib/categories";
 
-const CATEGORIES = [
-  { key: "ristorazione", label: "Ristorazione" },
-  { key: "fontanella", label: "Fontanelle" },
-  { key: "unibo", label: "UniBo" },
-  { key: "museo", label: "Musei" },
-];
+const PREFERRABLE_CATEGORIES = CATEGORIES.filter((c) => c.key !== "all");
 
 export default function UserScreen() {
   const [user, setUser] = useState<{ id: string; name: string } | null>(null);
@@ -43,32 +40,26 @@ export default function UserScreen() {
   async function handleReset() {
     await clearUser();
     await savePreferredCategory(null);
-    router.replace("/");   // back to the welcome screen
+    router.replace("/");  
   }
 
-  if (loading) {
-    return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" />
-      </View>
-    );
-  }
+  if (loading) return <LoadingView />;
 
  return (
     <View style={styles.container}>
-      <Text style={styles.title}>Profilo</Text>
+      <Text style={styles.title}>Profile</Text>
 
       {user && (
         <View style={styles.card}>
-          <Text style={styles.label}>Nome</Text>
+          <Text style={styles.label}>Name</Text>
           <Text style={styles.value}>{user.name}</Text>
         </View>
       )}
 
-      <Text style={styles.sectionTitle}>Categoria preferita</Text>
-      <Text style={styles.hint}>Influenza l'ordine dei suggerimenti vicini</Text>
+      <Text style={styles.sectionTitle}>Preferred category</Text>
+      <Text style={styles.hint}>Affects the order of nearby suggestions</Text>
       <View style={styles.chips}>
-        {CATEGORIES.map((cat) => {
+        {PREFERRABLE_CATEGORIES.map((cat) => {
           const active = preferred === cat.key;
           return (
             <TouchableOpacity
@@ -88,21 +79,21 @@ export default function UserScreen() {
         style={styles.locationButton}
         onPress={() => router.push("/history")}
       >
-        <Text style={styles.locationButtonText}>Storico suggerimenti</Text>
+        <Text style={styles.locationButtonText}>Suggestion history</Text>
       </TouchableOpacity>
 
       <TouchableOpacity
         style={styles.locationButton}
         onPress={() => router.push("/geofences")}
       >
-        <Text style={styles.locationButtonText}>Le mie aree (geofence)</Text>
+        <Text style={styles.locationButtonText}>My areas (geofences)</Text>
       </TouchableOpacity>
 
       <TouchableOpacity
         style={styles.locationButton}
         onPress={() => router.push("/location-settings")}
       >
-        <Text style={styles.locationButtonText}>Posizione (dev)</Text>
+        <Text style={styles.locationButtonText}>Location (dev)</Text>
       </TouchableOpacity>
 
       <TouchableOpacity style={styles.resetButton} onPress={handleReset}>
@@ -114,7 +105,6 @@ export default function UserScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, padding: 24, paddingTop: 60 },
-  centered: { flex: 1, justifyContent: "center", alignItems: "center" },
   title: { fontSize: 28, fontWeight: "bold", marginBottom: 24 },
   card: { backgroundColor: "#f2f2f2", borderRadius: 12, padding: 20, marginBottom: 28 },
   label: { fontSize: 13, color: "#888" },

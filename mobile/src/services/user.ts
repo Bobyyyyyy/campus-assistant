@@ -39,14 +39,6 @@ export async function clearUser(): Promise<void> {
 }
 
 /**
- * removes everything from Asyncstorage
- */
-export async function clearAllStorage(): Promise<void> {
-  await AsyncStorage.clear();
-}
-
-
-/**
  * 
  * @param category PoI category to set as favorite 
  */

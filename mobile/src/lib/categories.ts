@@ -8,12 +8,22 @@ export type CategoryConfig = {
 };
 
 export const CATEGORIES: CategoryConfig[] = [
-  { key: "all", label: "Tutti", icon: "apps", color: "#0077cc" },
-  { key: "ristorazione", label: "Ristorazione", icon: "restaurant", color: "#e67e22" },
-  { key: "fontanella", label: "Fontanelle", icon: "water-drop", color: "#3498db" },
+  { key: "all", label: "All", icon: "apps", color: "#0077cc" },
+  { key: "ristorazione", label: "Food", icon: "restaurant", color: "#e67e22" },
+  { key: "fontanella", label: "Fountains", icon: "water-drop", color: "#3498db" },
   { key: "unibo", label: "UniBo", icon: "school", color: "#9b59b6" },
-  { key: "museo", label: "Musei", icon: "museum", color: "#e74c3c" },
+  { key: "museo", label: "Museums", icon: "museum", color: "#e74c3c" },
 ];
+
+/**
+ * Display name of a PoI category. The category values themselves come from the
+ * backend (in Italian), so they must never be shown to the user as they are.
+ * @param category category value as stored by the backend
+ * @returns the English label, or the raw value if the category is unknown
+ */
+export function labelForCategory(category: string): string {
+  return CATEGORIES.find((c) => c.key === category)?.label ?? category;
+}
 
 export function iconForCategory(category: string): string {
   switch (category) {

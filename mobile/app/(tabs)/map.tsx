@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { View, TextInput, Text, TouchableOpacity, ScrollView, StyleSheet, ActivityIndicator } from "react-native";
+import { View, TextInput, Text, TouchableOpacity, ScrollView, StyleSheet } from "react-native";
 import MapView, { Circle, Marker, Callout, Polygon } from "react-native-maps";
 import { useFocusEffect, useRouter } from "expo-router";
 import { MaterialIcons } from "@expo/vector-icons";
@@ -9,10 +9,22 @@ import { CATEGORIES, colorForCategory, iconForCategory } from "../../src/lib/cat
 import { loadCache, saveCache, formatCachedAt } from "../../src/lib/offlineCache";
 import { isOpenNow } from "../../src/lib/openNow";
 import { getLocationMode, getSimulatedLocation, type Coords } from "../../src/services/location";
+import LoadingView from "../../src/components/LoadingView";
+
+/**
+ * Map screen (main tab): shows the PoIs on the map, filterable by category,
+ * text and "open now". It also draws the user's geofences and the simulated
+ * position, and works offline by falling back to the cached PoI list.
+ */
 
 const POI_CACHE_KEY = "pois";
 const GEOFENCE_CACHE_KEY = "geofences";
 
+/**
+ * Screen component: loads the PoIs (backend first, cache as fallback), applies
+ * the active filters and renders the map with its search bar, filter chips,
+ * offline banner and the button to the nearby services screen.
+ */
 export default function MapScreen() {
   const [pois, setPois] = useState<POI[]>([]);
   const [loading, setLoading] = useState(true);
@@ -27,6 +39,7 @@ export default function MapScreen() {
   const router = useRouter();
   const hasLoadedOnce = useRef(false);
 
+  // Asks for the location permission once; it only enables the native blue dot.
   useEffect(() => {
     (async () => {
       const { status } = await Location.requestForegroundPermissionsAsync();
@@ -59,6 +72,9 @@ export default function MapScreen() {
     }, [])
   );
 
+  // Loads the PoIs on every focus (the tab stays mounted, so a mount-only
+  // effect would never notice a change of connectivity). On success the list
+  // is cached; on failure the cached copy is shown with the offline banner.
   useFocusEffect(
     useCallback(() => {
       if (!hasLoadedOnce.current) setLoading(true);
@@ -86,6 +102,7 @@ export default function MapScreen() {
     }, [])
   );
 
+  // PoIs that match the selected category, the search text and the "open now" chip.
   const filtered = pois.filter((p) => {
     const matchesCategory = selectedCategory === "all" || p.category === selectedCategory;
     const matchesSearch =
@@ -95,13 +112,7 @@ export default function MapScreen() {
     return matchesCategory && matchesSearch && matchesOpenNow;
   });
 
-  if (loading) {
-    return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" />
-      </View>
-    );
-  }
+  if (loading) return <LoadingView />;
 
   return (
     <View style={styles.container}>
@@ -119,7 +130,7 @@ export default function MapScreen() {
         {simulatedLocation && (
           <Marker
             coordinate={{ latitude: simulatedLocation.lat, longitude: simulatedLocation.lon }}
-            title="Posizione simulata"
+            title="Simulated location"
           >
             <View style={styles.simulatedMarker}>
               <MaterialIcons name="edit-location-alt" size={18} color="white" />
@@ -159,7 +170,7 @@ export default function MapScreen() {
             <Callout onPress={() => router.push(`/poi-detail?id=${poi.id}`)}>
               <View style={styles.callout}>
                 <Text style={styles.calloutName}>{poi.name}</Text>
-                <Text style={styles.calloutLink}>Mostra di più ›</Text>
+                <Text style={styles.calloutLink}>Show more ›</Text>
               </View>
             </Callout>
           </Marker>
@@ -169,7 +180,7 @@ export default function MapScreen() {
       <View style={styles.searchBar}>
         <TextInput
           style={styles.searchInput}
-          placeholder="Cerca POI..."
+          placeholder="Search PoIs..."
           value={search}
           onChangeText={setSearch}
         />
@@ -208,7 +219,7 @@ export default function MapScreen() {
               style={{ marginRight: 6 }}
             />
             <Text style={[styles.chipText, openNowOnly && styles.chipTextActive]}>
-              Aperti ora
+              Open now
             </Text>
           </TouchableOpacity>
         </ScrollView>
@@ -218,15 +229,15 @@ export default function MapScreen() {
         <View style={styles.offlineBanner}>
           <MaterialIcons name="cloud-off" size={14} color="#92620a" />
           <Text style={styles.offlineBannerText}>
-            Offline · dati salvati
-            {cachedAt ? ` alle ${formatCachedAt(cachedAt)}` : ""}
+            Offline · data saved
+            {cachedAt ? ` at ${formatCachedAt(cachedAt)}` : ""}
           </Text>
         </View>
       )}
 
       <TouchableOpacity style={styles.nearbyButton} onPress={() => router.push("/nearby")}>
         <MaterialIcons name="near-me" size={20} color="white" />
-        <Text style={styles.nearbyButtonText}>Punti vicini interessanti</Text>
+        <Text style={styles.nearbyButtonText}>Nearby places of interest</Text>
       </TouchableOpacity>
     </View>
   );
@@ -235,7 +246,6 @@ export default function MapScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   map: { flex: 1 },
-  centered: { flex: 1, justifyContent: "center", alignItems: "center" },
   searchBar: {
     position: "absolute", top: 50, left: 16, right: 16,
     backgroundColor: "white", borderRadius: 10,

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { View, Text, FlatList, StyleSheet, ActivityIndicator, TouchableOpacity } from "react-native";
+import { View, Text, FlatList, StyleSheet, TouchableOpacity } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { MaterialIcons } from "@expo/vector-icons";
 import { getNearby, NearbyPOI, POI } from "../src/services/api";
@@ -8,11 +8,30 @@ import { getCurrentLocation } from "../src/services/location";
 import { loadCache, formatCachedAt } from "../src/lib/offlineCache";
 import { haversineMeters } from "../src/lib/geo";
 import { isOpenNow } from "../src/lib/openNow";
+import { labelForCategory } from "../src/lib/categories";
+import LoadingView from "../src/components/LoadingView";
+import ScreenHeader from "../src/components/ScreenHeader";
+
+/**
+ * "Nearby services" screen: lists the PoIs around the user ranked by relevance
+ * (preferred category, then open now, then distance). It uses the backend
+ * nearby endpoint and falls back to the cached PoI list when offline.
+ */
 
 const POI_CACHE_KEY = "pois";
 const RADIUS_M = 1000;
 const MAX_LOGGED_SUGGESTIONS = 20;
 
+/**
+ * Offline fallback for the backend nearby ranking: computes distance, open
+ * status and relevance locally from the cached PoIs, using the same ordering
+ * as the backend.
+ * @param cachedPois PoIs saved in the offline cache
+ * @param latitude latitude of the search position
+ * @param longitude longitude of the search position
+ * @param preferredCategory category preferred by the user, if any
+ * @returns the PoIs within RADIUS_M, sorted by relevance
+ */
 function nearbyFromCache(
   cachedPois: POI[],
   latitude: number,
@@ -40,6 +59,10 @@ function nearbyFromCache(
     });
 }
 
+/**
+ * Screen component: resolves the search position (lat/lon route params if
+ * given, otherwise the current location), loads the nearby PoIs and renders them.
+ */
 export default function NearbyScreen() {
   const { lat, lon } = useLocalSearchParams<{ lat?: string; lon?: string }>();
   const [items, setItems] = useState<NearbyPOI[]>([]);
@@ -93,24 +116,19 @@ export default function NearbyScreen() {
     })();
   }, [lat, lon]);
 
-  if (loading) {
-    return <View style={styles.centered}><ActivityIndicator size="large" /></View>;
-  }
+  if (loading) return <LoadingView />;
   if (error) {
-    return <View style={styles.centered}><Text>Errore: {error}</Text></View>;
+    return <View style={styles.centered}><Text>Error: {error}</Text></View>;
   }
 
   return (
     <View style={styles.container}>
-      <TouchableOpacity onPress={() => router.back()} style={styles.back}>
-        <Text style={styles.backText}>‹ Indietro</Text>
-      </TouchableOpacity>
-      <Text style={styles.title}>Servizi vicini</Text>
+      <ScreenHeader title="Nearby services" />
       {offline && (
         <View style={styles.offlineBanner}>
           <MaterialIcons name="cloud-off" size={14} color="#92620a" />
           <Text style={styles.offlineBannerText}>
-            Offline · dati salvati{cachedAt ? ` alle ${formatCachedAt(cachedAt)}` : ""}
+            Offline · data saved{cachedAt ? ` at ${formatCachedAt(cachedAt)}` : ""}
           </Text>
         </View>
       )}
@@ -120,7 +138,7 @@ export default function NearbyScreen() {
         keyExtractor={(item) => String(item.id)}
         ListEmptyComponent={
           <Text style={styles.emptyText}>
-            Sei troppo lontano da tutti i punti interessanti.
+            You're too far from all points of interest.
           </Text>
         }
         renderItem={({ item }) => (
@@ -131,13 +149,13 @@ export default function NearbyScreen() {
             <View style={{ flex: 1 }}>
               <Text style={styles.name}>{item.name}</Text>
               <Text style={styles.meta}>
-                {Math.round(item.distance_m)} m · {item.category}
+                {Math.round(item.distance_m)} m · {labelForCategory(item.category)}
               </Text>
             </View>
             <View style={styles.badges}>
-              {item.is_preferred && <Text style={styles.prefBadge}>★ Preferita</Text>}
+              {item.is_preferred && <Text style={styles.prefBadge}>★ Preferred</Text>}
               <Text style={[styles.statusBadge, item.open_now ? styles.open : styles.closed]}>
-                {item.open_now ? "Aperto" : "Chiuso"}
+                {item.open_now ? "Open" : "Closed"}
               </Text>
             </View>
           </TouchableOpacity>
@@ -151,9 +169,6 @@ const styles = StyleSheet.create({
   container: { flex: 1, padding: 20, paddingTop: 50, backgroundColor: "white" },
   centered: { flex: 1, justifyContent: "center", alignItems: "center" },
   emptyText: { textAlign: "center", color: "#888", fontSize: 14, marginTop: 40 },
-  back: { marginBottom: 8 },
-  backText: { color: "#0077cc", fontSize: 16 },
-  title: { fontSize: 24, fontWeight: "bold", marginBottom: 8 },
   offlineBanner: {
     flexDirection: "row", alignItems: "center", gap: 6,
     backgroundColor: "#fff6e0", borderRadius: 8,

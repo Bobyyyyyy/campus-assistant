@@ -7,7 +7,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="map"
         options={{
-          title: "Mappa",
+          title: "Map",
           tabBarIcon: ({ color, size }) => (
             <MaterialIcons name="map" color={color} size={size} />
           ),
@@ -16,7 +16,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="user"
         options={{
-          title: "Utente",
+          title: "Profile",
           tabBarIcon: ({ color, size }) => (
             <MaterialIcons name="person" color={color} size={size} />
           ),
@@ -25,7 +25,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="calendar"
         options={{
-          title: "Calendario",
+          title: "Calendar",
           tabBarIcon: ({ color, size }) => (
             <MaterialIcons name="event" color={color} size={size} />
           ),

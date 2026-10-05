@@ -22,11 +22,11 @@ export default function WelcomeScreen() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Benvenuto,</Text>
-      <Text style={styles.subtitle}>inserisci il tuo nome</Text>
+      <Text style={styles.title}>Welcome,</Text>
+      <Text style={styles.subtitle}>enter your name</Text>
       <TextInput
         style={styles.input}
-        placeholder="es. Alessandro"
+        placeholder="e.g. Alessandro"
         value={name}
         onChangeText={setName}
         autoFocus
@@ -39,7 +39,7 @@ export default function WelcomeScreen() {
         {loading ? (
           <ActivityIndicator color="white" />
         ) : (
-          <Text style={styles.buttonText}>Continua</Text>
+          <Text style={styles.buttonText}>Continue</Text>
         )}
       </TouchableOpacity>
     </View>

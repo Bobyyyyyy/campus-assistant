@@ -1,6 +1,12 @@
+/**
+ * Empirical benchmarking screen evaluating the trade-off between location privacy and Quality of Service (QoS).
+ * Runs Monte Carlo simulations by perturbing true coordinates using the Laplace mechanism across multiple privacy levels.
+ * Measures key metrics including spatial displacement, nearest Point of Interest (POI) mismatch rate, and distance error,
+ * visualizing the results through proportional comparison bars.
+ */
+
 import { useState } from "react";
 import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from "react-native";
-import { useRouter } from "expo-router";
 import { MaterialIcons } from "@expo/vector-icons";
 import { POI } from "../src/services/api";
 import { getRawCurrentLocation } from "../src/services/location";
@@ -8,15 +14,16 @@ import { loadCache } from "../src/lib/offlineCache";
 import { isOpenNow } from "../src/lib/openNow";
 import { haversineMeters } from "../src/lib/geo";
 import { laplacePerturb, PRIVACY_LEVEL_EPSILON, type PrivacyLevel } from "../src/lib/privacy";
+import ScreenHeader from "../src/components/ScreenHeader";
 
 const POI_CACHE_KEY = "pois";
 const TRIALS_PER_LEVEL = 300;
 
 const LEVELS: { value: PrivacyLevel; label: string; color: string }[] = [
   { value: "off", label: "Off", color: "#888" },
-  { value: "low", label: "Bassa", color: "#3498db" },
-  { value: "medium", label: "Media", color: "#e67e22" },
-  { value: "high", label: "Alta", color: "#e74c3c" },
+  { value: "low", label: "Low", color: "#3498db" },
+  { value: "medium", label: "Medium", color: "#e67e22" },
+  { value: "high", label: "High", color: "#e74c3c" },
 ];
 
 type LevelResult = {
@@ -26,6 +33,11 @@ type LevelResult = {
   avgDistanceErrorM: number; // avg |reported distance - true distance| to the true nearest POI
 };
 
+
+/**
+ * Finds the nearest currently open Point of Interest relative to the supplied coordinates,
+ * filtering available entries and sorting them by great-circle distance.
+ */
 function nearestOpenPoi(lat: number, lon: number, pois: POI[]): { poi: POI; distance: number } | null {
   return pois
     .filter((p) => isOpenNow(p.hours))
@@ -33,6 +45,14 @@ function nearestOpenPoi(lat: number, lon: number, pois: POI[]): { poi: POI; dist
     .sort((a, b) => a.distance - b.distance)[0] ?? null;
 }
 
+
+
+
+/**
+ * Runs a series of Monte Carlo iterations for a given privacy level,
+ * calculating metric displacement introduced by Laplace noise, recommendation error rates,
+ * and reported distance deviation against true values.
+ */
 function runTrials(trueLat: number, trueLon: number, pois: POI[], level: PrivacyLevel): LevelResult {
   const trueNearest = nearestOpenPoi(trueLat, trueLon, pois);
 
@@ -64,6 +84,7 @@ function runTrials(trueLat: number, trueLon: number, pois: POI[], level: Privacy
   };
 }
 
+
 function Bar({ pct, color }: { pct: number; color: string }) {
   return (
     <View style={styles.barTrack}>
@@ -73,11 +94,15 @@ function Bar({ pct, color }: { pct: number; color: string }) {
 }
 
 export default function PrivacyEvaluationScreen() {
-  const router = useRouter();
   const [running, setRunning] = useState(false);
   const [results, setResults] = useState<LevelResult[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+
+  /**
+   * Executes the evaluation pipeline by fetching raw coordinates and cached POIs,
+   * triggering trial cycles across all configured privacy tiers, and handling error states.
+   */
   async function runEvaluation() {
     setRunning(true);
     setError(null);
@@ -87,7 +112,7 @@ export default function PrivacyEvaluationScreen() {
         loadCache<POI[]>(POI_CACHE_KEY),
       ]);
       if (!cached || cached.data.length === 0) {
-        throw new Error("Nessun PoI in cache: apri prima la mappa online");
+        throw new Error("No PoIs in cache: open the map online first");
       }
       const levelResults = LEVELS.map((l) => runTrials(loc.lat, loc.lon, cached.data, l.value));
       setResults(levelResults);
@@ -102,18 +127,12 @@ export default function PrivacyEvaluationScreen() {
 
   return (
     <View style={styles.container}>
-      <TouchableOpacity onPress={() => router.back()} style={styles.back}>
-        <Text style={styles.backText}>‹ Indietro</Text>
-      </TouchableOpacity>
-      <Text style={styles.title}>Privacy vs Qualità del servizio</Text>
-      <Text style={styles.hint}>
-        Simulazione Monte Carlo ({TRIALS_PER_LEVEL} campioni per livello) sulla posizione attuale:
-        misura quanto la perturbazione Laplace protegge la posizione (spostamento medio) e quanto
-        degrada i suggerimenti (quante volte cambia il PoI aperto più vicino, e l'errore sulla
-        distanza riportata).
-      </Text>
+      <ScreenHeader
+        title="Privacy vs Quality of Service"
+        hint={`Monte Carlo simulation (${TRIALS_PER_LEVEL} samples per level) on the current location: measures how much the Laplace perturbation protects the position (average displacement) and how much it degrades the suggestions (how often the nearest open PoI changes, and the error on the reported distance).`}
+      />
 
-      {error && <Text style={styles.errorText}>Errore: {error}</Text>}
+      {error && <Text style={styles.errorText}>Error: {error}</Text>}
 
       <TouchableOpacity
         style={[styles.runButton, running && { opacity: 0.6 }]}
@@ -125,12 +144,12 @@ export default function PrivacyEvaluationScreen() {
         ) : (
           <MaterialIcons name="play-arrow" size={18} color="white" />
         )}
-        <Text style={styles.runButtonText}>{running ? "Calcolo..." : "Esegui valutazione"}</Text>
+        <Text style={styles.runButtonText}>{running ? "Computing..." : "Run evaluation"}</Text>
       </TouchableOpacity>
 
       {results && (
         <View style={styles.results}>
-          <Text style={styles.sectionLabel}>Privacy — spostamento medio dalla posizione reale</Text>
+          <Text style={styles.sectionLabel}>Privacy — average displacement from the real location</Text>
           {results.map((r) => {
             const meta = LEVELS.find((l) => l.value === r.level)!;
             return (
@@ -143,7 +162,7 @@ export default function PrivacyEvaluationScreen() {
           })}
 
           <Text style={[styles.sectionLabel, { marginTop: 20 }]}>
-            QoS — % volte in cui cambia il PoI aperto più vicino suggerito
+            QoS — % of times the suggested nearest open PoI changes
           </Text>
           {results.map((r) => {
             const meta = LEVELS.find((l) => l.value === r.level)!;
@@ -157,7 +176,7 @@ export default function PrivacyEvaluationScreen() {
           })}
 
           <Text style={[styles.sectionLabel, { marginTop: 20 }]}>
-            QoS — errore medio sulla distanza riportata
+            QoS — average error on the reported distance
           </Text>
           {results.map((r) => {
             const meta = LEVELS.find((l) => l.value === r.level)!;
@@ -178,10 +197,6 @@ export default function PrivacyEvaluationScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "white", paddingTop: 50, paddingHorizontal: 20 },
-  back: { marginBottom: 12 },
-  backText: { color: "#0077cc", fontSize: 16 },
-  title: { fontSize: 22, fontWeight: "bold", marginBottom: 6 },
-  hint: { fontSize: 13, color: "#777", marginBottom: 16 },
   errorText: { color: "#a33", fontSize: 13, marginBottom: 12 },
   runButton: {
     flexDirection: "row",

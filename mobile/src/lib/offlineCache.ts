@@ -41,7 +41,7 @@ export async function loadCache<T>(
  * @returns formatted string for cached text
  */
 export function formatCachedAt(savedAt: number): string {
-  return new Date(savedAt).toLocaleTimeString("it-IT", {
+  return new Date(savedAt).toLocaleTimeString("en-GB", {
     hour: "2-digit",
     minute: "2-digit",
   });

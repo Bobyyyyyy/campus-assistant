@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from "react-native";
+import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import MapView, { Marker, MapPressEvent } from "react-native-maps";
 import { useRouter } from "expo-router";
 import { MaterialIcons } from "@expo/vector-icons";
@@ -18,12 +18,21 @@ import {
 import { laplacePerturb, epsilonForLevel, type PrivacyLevel } from "../src/lib/privacy";
 import { haversineMeters } from "../src/lib/geo";
 import { triggerNotificationCheck } from "../src/services/notificationTrigger";
+import LoadingView from "../src/components/LoadingView";
+import ScreenHeader from "../src/components/ScreenHeader";
+
+/**
+ * Location settings screen (dev tools): switches between real and simulated
+ * position, lets the user move the simulated point by tapping the map, and
+ * configures the location-privacy level, showing the real and the perturbed
+ * position side by side.
+ */
 
 const PRIVACY_LEVELS: { value: PrivacyLevel; label: string }[] = [
   { value: "off", label: "Off" },
-  { value: "low", label: "Bassa" },
-  { value: "medium", label: "Media" },
-  { value: "high", label: "Alta" },
+  { value: "low", label: "Low" },
+  { value: "medium", label: "Medium" },
+  { value: "high", label: "High" },
 ];
 
 const DEFAULT_REGION = {
@@ -33,6 +42,10 @@ const DEFAULT_REGION = {
   longitudeDelta: 0.05,
 };
 
+/**
+ * Screen component: loads the saved mode, simulated point and privacy level,
+ * then renders the controls and the preview map.
+ */
 export default function LocationSettingsScreen() {
   const router = useRouter();
   const [mode, setMode] = useState<LocationMode>("real");
@@ -58,6 +71,11 @@ export default function LocationSettingsScreen() {
     })();
   }, []);
 
+  /**
+   * Draws a fresh perturbation sample for the preview map: reads the true
+   * position and applies the Laplace noise of the given level (no noise if off).
+   * @param level privacy level used to compute the protected position
+   */
   async function refreshPrivacyPreview(level: PrivacyLevel) {
     try {
       const raw = await getRawCurrentLocation();
@@ -70,6 +88,11 @@ export default function LocationSettingsScreen() {
     }
   }
 
+  /**
+   * Switches between real and simulated position, saves the choice and forces
+   * an immediate notification check.
+   * @param next the mode to activate
+   */
   async function selectMode(next: LocationMode) {
     setMode(next);
     await setLocationMode(next);
@@ -77,6 +100,11 @@ export default function LocationSettingsScreen() {
     triggerNotificationCheck();
   }
 
+  /**
+   * Saves the new privacy level, refreshes the preview and forces an immediate
+   * notification check, since the position used by the app changes.
+   * @param next the privacy level to activate
+   */
   async function selectPrivacyLevel(next: PrivacyLevel) {
     setPrivacyLevelState(next);
     await setPrivacyLevel(next);
@@ -84,6 +112,11 @@ export default function LocationSettingsScreen() {
     triggerNotificationCheck();
   }
 
+  /**
+   * Moves the simulated position to the tapped point (only in simulated mode),
+   * then refreshes the preview and forces an immediate notification check.
+   * @param e map press event carrying the tapped coordinate
+   */
   async function handleMapPress(e: MapPressEvent) {
     if (mode !== "simulated") return;
     const { latitude, longitude } = e.nativeEvent.coordinate;
@@ -94,6 +127,10 @@ export default function LocationSettingsScreen() {
     triggerNotificationCheck();
   }
 
+  /**
+   * Copies the device's current GPS position into the simulated position, so
+   * the simulation can start from where the user really is.
+   */
   async function useRealPositionAsSimulated() {
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
@@ -108,24 +145,14 @@ export default function LocationSettingsScreen() {
     }
   }
 
-  if (loading) {
-    return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" />
-      </View>
-    );
-  }
+  if (loading) return <LoadingView />;
 
   return (
     <View style={styles.container}>
-      <TouchableOpacity onPress={() => router.back()} style={styles.back}>
-        <Text style={styles.backText}>‹ Indietro</Text>
-      </TouchableOpacity>
-      <Text style={styles.title}>Posizione (dev)</Text>
-      <Text style={styles.hint}>
-        In modalità simulata, tutte le schermate che usano la posizione (mappa, servizi vicini,
-        notifiche) useranno il punto scelto qui invece del GPS reale.
-      </Text>
+      <ScreenHeader
+        title="Location (dev)"
+        hint="In simulated mode, every screen that uses the location (map, nearby services, notifications) will use the point chosen here instead of the real GPS."
+      />
 
       <View style={styles.modeRow}>
         <TouchableOpacity
@@ -134,7 +161,7 @@ export default function LocationSettingsScreen() {
         >
           <MaterialIcons name="gps-fixed" size={16} color={mode === "real" ? "white" : "#333"} />
           <Text style={[styles.modeButtonText, mode === "real" && styles.modeButtonTextActive]}>
-            Reale
+            Real
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
@@ -149,23 +176,23 @@ export default function LocationSettingsScreen() {
           <Text
             style={[styles.modeButtonText, mode === "simulated" && styles.modeButtonTextActive]}
           >
-            Simulata
+            Simulated
           </Text>
         </TouchableOpacity>
       </View>
 
-      <Text style={styles.sectionTitle}>Privacy location-aware</Text>
+      <Text style={styles.sectionTitle}>Location-aware privacy</Text>
       <Text style={styles.hint}>
-        Perturbazione geo-indistinguishability (Laplace planare): aggiunge rumore casuale alla
-        posizione prima che venga usata da mappa, servizi vicini e notifiche. Più alto il livello,
-        più forte la protezione ma meno precisi i suggerimenti.
+        Geo-indistinguishability perturbation (planar Laplace): adds random noise to the position
+        before it is used by the map, nearby services and notifications. The higher the level, the
+        stronger the protection but the less accurate the suggestions.
       </Text>
       <TouchableOpacity
         style={styles.evalLink}
         onPress={() => router.push("/privacy-evaluation")}
       >
         <MaterialIcons name="insights" size={16} color="#0077cc" />
-        <Text style={styles.evalLinkText}>Valuta impatto privacy vs QoS</Text>
+        <Text style={styles.evalLinkText}>Evaluate privacy vs QoS impact</Text>
       </TouchableOpacity>
 
       <View style={styles.privacyRow}>
@@ -188,7 +215,7 @@ export default function LocationSettingsScreen() {
       </View>
 
       {mode === "simulated" && (
-        <Text style={styles.mapHint}>Tocca la mappa per spostare la posizione simulata</Text>
+        <Text style={styles.mapHint}>Tap the map to move the simulated location</Text>
       )}
       <MapView
         style={styles.map}
@@ -207,20 +234,20 @@ export default function LocationSettingsScreen() {
         {mode === "simulated" && simulated && (
           <Marker
             coordinate={{ latitude: simulated.lat, longitude: simulated.lon }}
-            title="Posizione simulata"
+            title="Simulated location"
           />
         )}
         {previewRaw && (
           <Marker
             coordinate={{ latitude: previewRaw.lat, longitude: previewRaw.lon }}
-            title="Posizione reale"
+            title="Real location"
             pinColor="#0077cc"
           />
         )}
         {previewProtected && (
           <Marker
             coordinate={{ latitude: previewProtected.lat, longitude: previewProtected.lon }}
-            title="Posizione protetta (inviata all'app)"
+            title="Protected location (what the app uses)"
             pinColor="#e67e22"
           />
         )}
@@ -231,13 +258,13 @@ export default function LocationSettingsScreen() {
           <Text style={styles.coordsText}>
             {simulated
               ? `${simulated.lat.toFixed(5)}, ${simulated.lon.toFixed(5)}`
-              : "Nessuna posizione impostata"}
+              : "No location set"}
           </Text>
         )}
-        {previewError && <Text style={styles.previewError}>Errore: {previewError}</Text>}
+        {previewError && <Text style={styles.previewError}>Error: {previewError}</Text>}
         {previewRaw && previewProtected && (
           <Text style={styles.previewInfo}>
-            Spostamento introdotto: ~
+            Displacement introduced: ~
             {Math.round(
               haversineMeters(previewRaw.lat, previewRaw.lon, previewProtected.lat, previewProtected.lon)
             )}{" "}
@@ -248,7 +275,7 @@ export default function LocationSettingsScreen() {
           {mode === "simulated" && (
             <TouchableOpacity style={styles.useRealButton} onPress={useRealPositionAsSimulated}>
               <MaterialIcons name="my-location" size={16} color="#0077cc" />
-              <Text style={styles.useRealButtonText}>Usa posizione reale attuale</Text>
+              <Text style={styles.useRealButtonText}>Use current real location</Text>
             </TouchableOpacity>
           )}
           {privacyLevel !== "off" && (
@@ -260,7 +287,7 @@ export default function LocationSettingsScreen() {
               }}
             >
               <MaterialIcons name="shuffle" size={16} color="#0077cc" />
-              <Text style={styles.useRealButtonText}>Nuovo campione</Text>
+              <Text style={styles.useRealButtonText}>New sample</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -271,10 +298,6 @@ export default function LocationSettingsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "white", paddingTop: 50, paddingHorizontal: 20 },
-  centered: { flex: 1, justifyContent: "center", alignItems: "center" },
-  back: { marginBottom: 12 },
-  backText: { color: "#0077cc", fontSize: 16 },
-  title: { fontSize: 24, fontWeight: "bold", marginBottom: 6 },
   hint: { fontSize: 13, color: "#777", marginBottom: 18 },
   modeRow: { flexDirection: "row", gap: 10, marginBottom: 16 },
   modeButton: {

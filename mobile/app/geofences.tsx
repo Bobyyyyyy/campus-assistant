@@ -5,23 +5,31 @@ import {
   TextInput,
   FlatList,
   StyleSheet,
-  ActivityIndicator,
   TouchableOpacity,
   Alert,
 } from "react-native";
 import MapView, { Circle, Marker, Polygon, MapPressEvent } from "react-native-maps";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect } from "expo-router";
 import { MaterialIcons } from "@expo/vector-icons";
 import {
   createGeofence,
   deleteGeofence,
   getAllGeofences,
-  getPOIsByName,
   type Geofence,
   type GeofenceShape,
   type POI,
 } from "../src/services/api";
 import { loadCache, saveCache } from "../src/lib/offlineCache";
+import LoadingView from "../src/components/LoadingView";
+import PoiPicker from "../src/components/PoiPicker";
+import ScreenHeader from "../src/components/ScreenHeader";
+
+/**
+ * Geofences screen: lists the user's areas (circles or polygons) and lets them
+ * create new ones by drawing on the map, optionally linked to a PoI, or delete
+ * existing ones. The list is cached offline, and the same cache is read by the
+ * notification center to detect entry/exit events and by the map to draw the areas.
+ */
 
 const GEOFENCE_CACHE_KEY = "geofences";
 const RADIUS_STEP_M = 25;
@@ -36,22 +44,31 @@ const DEFAULT_REGION = {
   longitudeDelta: 0.05,
 };
 
+/**
+ * Short description of a geofence for the list rows.
+ * @param g the geofence to describe
+ * @returns "Circle · radius N m" for circles, "Polygon · N points" for polygons
+ */
 function shapeLabel(g: Geofence): string {
-  if (g.shape === "circle") return `Cerchio · raggio ${Math.round(g.radius_m ?? 0)} m`;
-  return `Poligono · ${g.points?.length ?? 0} punti`;
+  if (g.shape === "circle") {
+    return `Circle · radius ${Math.round(g.radius_m ?? 0)} m`;
+  }
+  return `Polygon · ${g.points?.length ?? 0} points`;
 }
 
+/**
+ * Screen component: shows the list of geofences, or the creation form when
+ * the user starts a new area.
+ */
 export default function GeofencesScreen() {
-  const router = useRouter();
   const [geofences, setGeofences] = useState<Geofence[]>([]);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
 
   const [shape, setShape] = useState<GeofenceShape>("circle");
   const [name, setName] = useState("");
-  const [poiQuery, setPoiQuery] = useState("");
-  const [poiResults, setPoiResults] = useState<POI[]>([]);
   const [selectedPoi, setSelectedPoi] = useState<POI | null>(null);
+  const [poiPickerKey, setPoiPickerKey] = useState(0);
   const [center, setCenter] = useState<{ lat: number; lon: number } | null>(null);
   const [radius, setRadius] = useState(DEFAULT_RADIUS_M);
   const [points, setPoints] = useState<[number, number][]>([]);
@@ -74,11 +91,13 @@ export default function GeofencesScreen() {
     }, [])
   );
 
+  /**
+   * Clears every field of the creation form back to its default value.
+   */
   function resetForm() {
     setShape("circle");
     setName("");
-    setPoiQuery("");
-    setPoiResults([]);
+    setPoiPickerKey((k) => k + 1);
     setSelectedPoi(null);
     setCenter(null);
     setRadius(DEFAULT_RADIUS_M);
@@ -86,22 +105,19 @@ export default function GeofencesScreen() {
     setFormError(null);
   }
 
+  /**
+   * Opens the creation form with empty fields.
+   */
   function startCreating() {
     resetForm();
     setCreating(true);
   }
 
-  function handlePoiQueryChange(text: string) {
-    setPoiQuery(text);
-    if (text.trim().length === 0) {
-      setPoiResults([]);
-      return;
-    }
-    getPOIsByName(text.trim())
-      .then((data) => setPoiResults(data.slice(0, 6)))
-      .catch(() => setPoiResults([]));
-  }
-
+  /**
+   * Handles a tap on the map: sets the center of a circle, or adds a vertex to
+   * a polygon, depending on the selected shape.
+   * @param e map press event carrying the tapped coordinate
+   */
   function handleMapPress(e: MapPressEvent) {
     const { latitude, longitude } = e.nativeEvent.coordinate;
     if (shape === "circle") {
@@ -111,21 +127,28 @@ export default function GeofencesScreen() {
     }
   }
 
+  /**
+   * Removes the last vertex added to the polygon being drawn.
+   */
   function undoLastPoint() {
     setPoints((prev) => prev.slice(0, -1));
   }
 
+  /**
+   * Validates the form (name, center or at least 3 vertices) and, if valid,
+   * creates the geofence on the backend, then updates the list and its offline cache.
+   */
   async function handleSave() {
     if (name.trim().length === 0) {
-      setFormError("Il nome è obbligatorio");
+      setFormError("The name is required");
       return;
     }
     if (shape === "circle" && !center) {
-      setFormError("Tocca la mappa per posizionare il centro");
+      setFormError("Tap the map to place the center");
       return;
     }
     if (shape === "polygon" && points.length < 3) {
-      setFormError("Servono almeno 3 punti per un poligono");
+      setFormError("A polygon needs at least 3 points");
       return;
     }
 
@@ -153,11 +176,16 @@ export default function GeofencesScreen() {
     }
   }
 
+  /**
+   * Asks for confirmation and, if confirmed, deletes the geofence on the
+   * backend and removes it from the list and its offline cache.
+   * @param g the geofence to delete
+   */
   function handleDelete(g: Geofence) {
-    Alert.alert("Eliminare l'area?", g.name, [
-      { text: "Annulla", style: "cancel" },
+    Alert.alert("Delete this area?", g.name, [
+      { text: "Cancel", style: "cancel" },
       {
-        text: "Elimina",
+        text: "Delete",
         style: "destructive",
         onPress: () =>
           deleteGeofence(g.id)
@@ -166,26 +194,21 @@ export default function GeofencesScreen() {
               setGeofences(updated);
               saveCache(GEOFENCE_CACHE_KEY, updated);
             })
-            .catch((err) => Alert.alert("Errore", err.message)),
+            .catch((err) => Alert.alert("Error", err.message)),
       },
     ]);
   }
 
-  if (loading) {
-    return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" />
-      </View>
-    );
-  }
+  if (loading) return <LoadingView />;
 
   if (creating) {
     return (
       <View style={styles.container}>
-        <TouchableOpacity onPress={() => setCreating(false)} style={styles.back}>
-          <Text style={styles.backText}>‹ Annulla</Text>
-        </TouchableOpacity>
-        <Text style={styles.title}>Nuova area</Text>
+        <ScreenHeader
+          title="New area"
+          backLabel="‹ Cancel"
+          onBack={() => setCreating(false)}
+        />
 
         <View style={styles.modeRow}>
           <TouchableOpacity
@@ -196,7 +219,7 @@ export default function GeofencesScreen() {
             }}
           >
             <Text style={[styles.modeButtonText, shape === "circle" && styles.modeButtonTextActive]}>
-              Cerchio
+              Circle
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
@@ -209,15 +232,15 @@ export default function GeofencesScreen() {
             <Text
               style={[styles.modeButtonText, shape === "polygon" && styles.modeButtonTextActive]}
             >
-              Poligono
+              Polygon
             </Text>
           </TouchableOpacity>
         </View>
 
         <Text style={styles.mapHint}>
           {shape === "circle"
-            ? "Tocca la mappa per posizionare il centro"
-            : "Tocca la mappa per aggiungere i vertici (min. 3)"}
+            ? "Tap the map to place the center"
+            : "Tap the map to add vertices (min. 3)"}
         </Text>
 
         <MapView style={styles.map} initialRegion={DEFAULT_REGION} onPress={handleMapPress}>
@@ -267,71 +290,20 @@ export default function GeofencesScreen() {
         )}
         {shape === "polygon" && points.length > 0 && (
           <TouchableOpacity onPress={undoLastPoint} style={styles.undoButton}>
-            <Text style={styles.undoButtonText}>Annulla ultimo punto ({points.length})</Text>
+            <Text style={styles.undoButtonText}>Undo last point ({points.length})</Text>
           </TouchableOpacity>
         )}
 
-        <Text style={styles.fieldLabel}>Nome</Text>
+        <Text style={styles.fieldLabel}>Name</Text>
         <TextInput
           style={styles.input}
           value={name}
           onChangeText={setName}
-          placeholder="Es. Biblioteca centrale"
+          placeholder="E.g. Main library"
         />
 
-        <Text style={styles.fieldLabel}>PoI collegato (opz.)</Text>
-        {selectedPoi ? (
-          <View style={styles.selectedPoi}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.selectedPoiText} numberOfLines={2}>
-                {selectedPoi.name}
-              </Text>
-              {selectedPoi.address && (
-                <Text style={styles.selectedPoiAddress} numberOfLines={1}>
-                  {selectedPoi.address}
-                </Text>
-              )}
-            </View>
-            <TouchableOpacity
-              onPress={() => {
-                setSelectedPoi(null);
-                setPoiQuery("");
-              }}
-            >
-              <MaterialIcons name="close" size={18} color="#888" />
-            </TouchableOpacity>
-          </View>
-        ) : (
-          <TextInput
-            style={styles.input}
-            value={poiQuery}
-            onChangeText={handlePoiQueryChange}
-            placeholder="Cerca per nome..."
-          />
-        )}
-        {!selectedPoi && poiResults.length > 0 && (
-          <View style={styles.poiDropdown}>
-            {poiResults.map((p) => (
-              <TouchableOpacity
-                key={p.id}
-                style={styles.poiOption}
-                onPress={() => {
-                  setSelectedPoi(p);
-                  setPoiResults([]);
-                }}
-              >
-                <Text numberOfLines={3} style={{ fontSize: 14 }}>
-                  {p.name}
-                </Text>
-                {p.address && (
-                  <Text style={styles.poiOptionAddress} numberOfLines={1}>
-                    {p.address}
-                  </Text>
-                )}
-              </TouchableOpacity>
-            ))}
-          </View>
-        )}
+        <Text style={styles.fieldLabel}>Linked PoI (optional)</Text>
+        <PoiPicker key={poiPickerKey} selected={selectedPoi} onSelect={setSelectedPoi} />
 
         {formError && <Text style={styles.formError}>{formError}</Text>}
 
@@ -340,7 +312,7 @@ export default function GeofencesScreen() {
           onPress={handleSave}
           disabled={saving}
         >
-          <Text style={styles.saveButtonText}>{saving ? "Salvataggio..." : "Salva area"}</Text>
+          <Text style={styles.saveButtonText}>{saving ? "Saving..." : "Save area"}</Text>
         </TouchableOpacity>
       </View>
     );
@@ -348,23 +320,20 @@ export default function GeofencesScreen() {
 
   return (
     <View style={styles.container}>
-      <TouchableOpacity onPress={() => router.back()} style={styles.back}>
-        <Text style={styles.backText}>‹ Indietro</Text>
-      </TouchableOpacity>
-      <Text style={styles.title}>Le mie aree</Text>
-      <Text style={styles.hint}>
-        Definisci aree associate a edifici o servizi: riceverai una notifica quando entri o esci.
-      </Text>
+      <ScreenHeader
+        title="My areas"
+        hint="Define areas tied to buildings or services: you'll get a notification when you enter or leave them."
+      />
 
       <TouchableOpacity style={styles.newButton} onPress={startCreating}>
         <MaterialIcons name="add-location-alt" size={18} color="white" />
-        <Text style={styles.newButtonText}>Nuova area</Text>
+        <Text style={styles.newButtonText}>New area</Text>
       </TouchableOpacity>
 
       <FlatList
         data={geofences}
         keyExtractor={(g) => String(g.id)}
-        ListEmptyComponent={<Text style={styles.empty}>Nessuna area definita.</Text>}
+        ListEmptyComponent={<Text style={styles.empty}>No areas defined.</Text>}
         renderItem={({ item }) => (
           <View style={styles.row}>
             <View style={{ flex: 1 }}>
@@ -383,11 +352,6 @@ export default function GeofencesScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "white", paddingTop: 50, paddingHorizontal: 20 },
-  centered: { flex: 1, justifyContent: "center", alignItems: "center" },
-  back: { marginBottom: 12 },
-  backText: { color: "#0077cc", fontSize: 16 },
-  title: { fontSize: 24, fontWeight: "bold", marginBottom: 6 },
-  hint: { fontSize: 13, color: "#777", marginBottom: 16 },
   newButton: {
     flexDirection: "row",
     alignItems: "center",
@@ -431,19 +395,6 @@ const styles = StyleSheet.create({
     height: 42, borderWidth: 1, borderColor: "#ccc", borderRadius: 8,
     paddingHorizontal: 12, fontSize: 14, backgroundColor: "white",
   },
-  selectedPoi: {
-    minHeight: 42, borderWidth: 1, borderColor: "#0077cc", backgroundColor: "#0077cc0d",
-    borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10,
-    flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8,
-  },
-  selectedPoiText: { fontSize: 14, color: "#222" },
-  selectedPoiAddress: { fontSize: 12, color: "#777", marginTop: 2 },
-  poiOptionAddress: { fontSize: 12, color: "#888", marginTop: 2 },
-  poiDropdown: {
-    borderWidth: 1, borderColor: "#eee", borderRadius: 8, backgroundColor: "white",
-    marginTop: 4, overflow: "hidden",
-  },
-  poiOption: { paddingHorizontal: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: "#f2f2f2" },
   formError: { color: "#a33", fontSize: 13, marginTop: 10 },
   saveButton: {
     backgroundColor: "#0077cc", borderRadius: 10, paddingVertical: 14,

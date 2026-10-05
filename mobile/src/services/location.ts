@@ -9,7 +9,8 @@ const MODE_KEY = "locationMode";
 const SIM_LAT_KEY = "simulatedLat";
 const SIM_LON_KEY = "simulatedLon";
 const PRIVACY_LEVEL_KEY = "privacyLevel";
-const GPS_TIMEOUT_MS = 8000;
+const GPS_TIMEOUT_MS = 20000;
+const LAST_KNOWN_MAX_AGE_MS = 5 * 60 * 1000;
 
 function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
   return Promise.race([
@@ -95,14 +96,19 @@ export async function getRawCurrentLocation(): Promise<Coords> {
 
   const { status } = await Location.requestForegroundPermissionsAsync();
   if (status !== "granted") {
-    throw new Error("Permesso di localizzazione negato");
+    throw new Error("Location permission denied");
   }
+  const lastKnown = await Location.getLastKnownPositionAsync({ maxAge: LAST_KNOWN_MAX_AGE_MS });
+  if (lastKnown) {
+    return { lat: lastKnown.coords.latitude, lon: lastKnown.coords.longitude };
+  }
+
   // getCurrentPositionAsync has no built-in timeout: on a simulator/emulator
   // with no GPS fix it can hang forever, freezing any UI awaiting it.
   const loc = await withTimeout(
     Location.getCurrentPositionAsync({}),
     GPS_TIMEOUT_MS,
-    "Timeout: nessun fix GPS disponibile. Usa la posizione simulata."
+    "Timeout: no GPS fix available. Use the simulated location."
   );
   return { lat: loc.coords.latitude, lon: loc.coords.longitude };
 }
