@@ -1,0 +1,422 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage[T1]{fontenc}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+% Placeholders to complete before submission: they show up in red in the PDF.
+\newcommand{\todo}[1]{{\color{red}[TODO: #1]}}
+
+\begin{document}
+
+\title{Campus Assistant: A Context-Aware Platform\\
+for University Students}
+
+\author{\IEEEauthorblockN{1\textsuperscript{st} \todo{Given Name Surname}}
+\IEEEauthorblockA{\textit{\todo{dept. name of organization}} \\
+\textit{\todo{name of organization}}\\
+\todo{City, Country} \\
+\todo{email address}}
+\and
+\IEEEauthorblockN{2\textsuperscript{nd} \todo{Given Name Surname}}
+\IEEEauthorblockA{\textit{\todo{dept. name of organization}} \\
+\textit{\todo{name of organization}}\\
+\todo{City, Country} \\
+\todo{email address}}
+}
+
+\maketitle
+
+\begin{abstract}
+Campus Assistant is a context-aware platform that suggests university services and points
+of interest to students according to their current context: position, opening hours of the
+services, personal preferences and next appointment. It consists of a mobile app, a
+back-end with a spatial database and a REST API, and a web dashboard, all started with
+Docker Compose. Beyond the basic suggestion mechanism, the platform provides geofencing
+with entry and exit notifications that state which rule fired, a history of suggestions
+with user feedback, an agenda, offline support, and a location-privacy mechanism based on
+geo-indistinguishability. We evaluate the privacy mechanism with a Monte Carlo simulation
+on 642 real points of interest and show how stronger protection degrades the quality of
+the suggestions.
+\end{abstract}
+
+\begin{IEEEkeywords}
+context-aware computing, location-based services, geofencing, location privacy,
+geo-indistinguishability, spatial database, mobile computing
+\end{IEEEkeywords}
+
+\section{Introduction}
+A student moving around a university campus constantly needs information that depends on
+the situation: which library is open right now, where the nearest canteen is, how to reach
+the next lecture in time. A static map answers none of these questions. Following the
+definition of context as any information that characterizes the situation of an entity
+and is relevant to the interaction with the user~\cite{dey2001}, Campus Assistant combines
+several context sources to produce suggestions that change with the situation, and makes
+the reason of each suggestion explicit.
+
+The main contributions of this work are:
+\begin{itemize}
+\item a spatial back-end and a REST API that rank nearby services by context
+(Sections~\ref{sec:data} and~\ref{sec:ranking});
+\item contextual notifications on a mobile app, including user-defined geofences with
+entry and exit events and a clear indication of the rule that generated each notification
+(Section~\ref{sec:notif});
+\item an agenda, a suggestion history with feedback, and offline support
+(Sections~\ref{sec:agenda} and~\ref{sec:offline});
+\item a location-privacy mechanism with a quantitative privacy versus quality-of-service
+evaluation (Section~\ref{sec:privacy}).
+\end{itemize}
+
+\section{System Architecture}\label{sec:arch}
+The platform has three applications and one database (Fig.~\ref{fig:arch}). The
+\emph{mobile app} (React Native with Expo, \texttt{expo-router}, \texttt{react-native-maps}
+and \texttt{expo-location}) is the student's interface. The \emph{back-end} (Python~3.11,
+FastAPI, SQLAlchemy with GeoAlchemy2) exposes the REST API and computes the ranking. The
+\emph{database} is PostgreSQL~15 with the PostGIS~3.4 extension. The \emph{web dashboard}
+(Next.js with Leaflet) manages the points of interest and shows usage analytics. All
+components talk to the back-end only through the REST API. The database, the back-end and
+the dashboard run as three Docker Compose services; the mobile app runs on the device
+through Expo.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[box/.style={draw, rounded corners, align=center,
+                     minimum height=8mm, font=\footnotesize}, >=stealth]
+\node[box, minimum width=2.9cm] (mobile) at (-1.6,2.3) {Mobile app\\Expo / React Native};
+\node[box, minimum width=2.9cm] (web) at (1.6,2.3) {Web dashboard\\Next.js / Leaflet};
+\node[box, minimum width=6.1cm] (api) at (0,1.15) {Back-end: FastAPI REST API};
+\node[box, minimum width=6.1cm] (db) at (0,0) {PostgreSQL + PostGIS};
+\draw[<->] (mobile) -- (api);
+\draw[<->] (web) -- (api);
+\draw[<->] (api) -- (db);
+\end{tikzpicture}
+\caption{Architecture of the platform.}
+\label{fig:arch}
+\end{figure}
+
+On the mobile side, the code is split by responsibility: \emph{services} talk to the
+back-end or manage the user identity, \emph{lib} modules are pure logic with no network
+access (geometry, cache, privacy), a single \emph{notification center} hook coordinates the
+contextual notifications, and a few shared UI components are reused across screens.
+
+\section{Spatial Database and REST API}\label{sec:data}
+\subsection{Data Model}
+The \texttt{poi} table stores, for each point of interest (PoI), an identifier, name,
+category, address, weekly opening hours as JSON and a position as a PostGIS
+\texttt{geography(POINT, 4326)}. Using the geography type lets the queries express
+distances and search radii directly in meters. A spatial index covers the geometry column.
+Opening hours are lists of time slots per weekday, and a PoI without hours is always open.
+Further tables store users (name and preferred category), contextual events, agenda
+entries and geofences.
+
+The database holds 642 PoIs, all with opening hours, in four categories
+(Table~\ref{tab:dataset}). The PoIs are loaded from the CSV/XLSX files of the project with
+a seed script. AI tools (Gemini) were used to preprocess data from multiple sources and obtain a single csv file.
+
+\begin{table}[t]
+\caption{PoIs in the database, by category.}
+\label{tab:dataset}
+\centering
+\begin{tabular}{lrl}
+\toprule
+\textbf{Category} & \textbf{PoIs} & \textbf{Content} \\
+\midrule
+\texttt{unibo} & 497 & Offices, departments, services \\
+\texttt{fontanella} & 112 & Drinking fountains \\
+\texttt{ristorazione} & 19 & Canteens, bars, food points \\
+\texttt{museo} & 14 & Museums \\
+\midrule
+Total & 642 & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{REST API}
+The API is implemented with FastAPI, which also publishes the interactive OpenAPI
+documentation at \texttt{/docs}. Table~\ref{tab:api} lists the endpoints.
+
+\begin{table}[t]
+\caption{REST endpoints.}
+\label{tab:api}
+\centering
+\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.75in}>{\raggedright\arraybackslash}p{1.5in}@{}}
+\toprule
+\textbf{Endpoint} & \textbf{Purpose} \\
+\midrule
+\texttt{GET /poi/nearby} & PoIs near a position, ranked \\
+\texttt{GET /poi/getall}, \texttt{/poi/by-}\allowbreak\texttt{category|name|address} & Listing and search \\
+\texttt{GET|PUT|DELETE /poi/\{id\}}, \texttt{POST /poi/} & PoI detail and management \\
+\texttt{POST /users/}, \texttt{GET|PUT /users/\{id\}} & User profile \\
+\texttt{POST /events/} & Record a contextual event \\
+\texttt{GET /events/user/\{id\}} & Suggestion history \\
+\texttt{PUT /events/\{id\}/feedback} & Set the feedback \\
+\texttt{GET /events/stats}, \texttt{/events/heatmap} & Aggregate analytics \\
+\texttt{POST /calendar/}, \texttt{DELETE /calendar/\{id\}} & Agenda management \\
+\texttt{GET /calendar/user/\{id\}[/next]} & Agenda and next event \\
+\texttt{POST|GET|DELETE /geofences/\ldots} & Geofence management \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The central endpoint is \texttt{GET /poi/nearby}. Its input is the position
+(\texttt{lat} and \texttt{lon}, required), the search \texttt{radius} in meters (default
+1000) and the optional \texttt{preferred\_category}. It returns a JSON list in which each
+PoI carries its data plus four computed fields: \texttt{distance\_m}, \texttt{open\_now},
+\texttt{is\_preferred} and \texttt{reason}. For example, a query near the city center with
+preferred category \texttt{ristorazione} returns first a restaurant at 113.8~m with
+\texttt{open\_now=true}, \texttt{is\_preferred=true} and
+\texttt{reason="preferred\_category"}.
+
+Events are recorded with \texttt{POST /events/}, whose body contains the user, the event
+type (\texttt{suggestion\_shown}, \texttt{poi\_selected}, \texttt{notification\_sent}) and
+optionally the PoI, the reason (\texttt{nearby}, \texttt{open}, \texttt{preferred\_category})
+and the position. The server assigns the timestamp. \texttt{GET /events/stats} aggregates
+the events by category, reason and day, with optional filters on category, date range and
+area, and \texttt{GET /events/heatmap} returns the located events.
+
+\section{Context Model and Relevance Ranking}\label{sec:ranking}
+The platform uses the following context information: \emph{position} (real, simulated or
+privacy-protected), \emph{time} (the opening hours of each service and the schedule of the
+agenda), \emph{user preferences} (the preferred category of services), \emph{agenda} (the
+next appointment and its venue) and the \emph{geofences} defined by the user.
+
+\subsection{Notion of Relevance}
+The services returned by \texttt{/poi/nearby} are ordered by a three-level rule. A service
+is more relevant than another if, in this order of priority: (1) it belongs to the
+category preferred by the user; (2) it is open at the moment of the query; (3) it is
+closer to the user. Formally, the ranking sorts on the key
+\begin{equation}
+(\lnot\,\mathit{preferred},\ \lnot\,\mathit{open},\ d)
+\end{equation}
+in lexicographic order, where $d$ is the distance in meters. The ordering encodes how a
+student reasons: a closed service is useless however close it is, and among open services
+the category the student cares about comes first. Each result also has a \texttt{reason},
+the first applicable among \texttt{preferred\_category}, \texttt{open} and \texttt{nearby},
+which is stored with the event and shown in the history. The same rule is re-implemented
+on the device for offline use (Section~\ref{sec:offline}).
+
+\subsection{Context-Dependent Behavior}
+The same position yields different suggestions in different situations. At lunch time most
+canteens are open and a student who prefers \texttt{ristorazione} sees them first, while in
+the evening the closed ones drop below any open service. A student with no preferred
+category sees purely the open services by distance. A change of the preferred category in
+the profile immediately reorders the list.
+
+\section{Contextual Notifications and Geofencing}\label{sec:notif}
+\subsection{Notification Center}
+All notifications are produced by a single \emph{notification center}, mounted in the root
+layout of the app so that it works on every screen. A timer, set to 120~s, runs three
+independent checkers in parallel and puts what they find in a queue, so that two
+notifications fired on the same tick are shown one after the other instead of overwriting
+each other. Each notification is an in-app banner that disappears after 8~s or when
+dismissed, and tapping it opens the related screen. Every notification is also stored as a
+\texttt{notification\_sent} event, which makes it appear in the history and in the
+dashboard analytics. When the simulated position is moved by hand, the app forces an
+immediate check, so that entry and exit events can be demonstrated without waiting for the
+timer.
+
+\subsection{Notification Rules}
+\textbf{Proximity.} If the user has chosen a preferred category, the nearest open PoI of
+that category within 1000~m triggers the message ``You're near $X$ (open now)'' with the
+distance. Each PoI is notified at most once per session, so that standing still near a
+service does not produce repeated alerts. Without a preferred category the checker does
+nothing.
+
+\textbf{Agenda.} For the next appointment, a notification is sent whenever the remaining
+time is a multiple of five minutes (5, 10, 15, \ldots), once per event and threshold, and
+includes the distance from the venue when a PoI is linked.
+
+\textbf{Geofences.} Entry and exit events of user-defined areas are described in
+Section~\ref{sec:geofence}.
+
+\subsection{Geofencing}\label{sec:geofence}
+The user defines areas associated with buildings or services. An area is either a
+\emph{circle} (center and radius) or a \emph{polygon} (at least three vertices), drawn by
+tapping the map, with an optional link to a PoI. Areas are stored in the back-end and
+cached on the device. Membership is computed on the device: for a circle, by comparing the
+haversine distance from the center with the radius; for a polygon, with the ray-casting
+point-in-polygon test.
+
+Entry and exit events are detected by comparing, at each tick, the set of areas that
+contain the user with the set of the previous tick: an area that appears in the set
+generates an \emph{entry}, one that disappears generates an \emph{exit}. The first check
+only records the initial state, so that areas the user is already inside do not produce
+spurious entries. To make clear which rule generated a notification, the message always
+names the area: for example, \emph{Rule ``Main library'': Entry detected}.
+
+\subsection{Design Choice: Polling Instead of Native Events}
+The checks are periodic rather than driven by native geofencing events. The main reason is
+that the app lets the user replace the GPS with a simulated position, as required to
+demonstrate different reactions of the system. That position only exists inside the
+application, so operating-system geofencing, which monitors the real GPS, would never see
+it, and two detection paths would be needed. A second reason is that native geofencing
+and background location require a development build instead of Expo Go. The cost is that
+notifications are produced only while the app is in the foreground.
+
+\section{Agenda, History and Feedback}\label{sec:agenda}
+The \emph{agenda} lets the student insert lectures and events with title, room, optional
+linked PoI and start and end time. The next appointment is shown with a live countdown and
+actions that use its venue: directions in the maps application, the services near the
+venue (the nearby screen is centered on the venue instead of the user), and a distance
+check. If the event starts within 20 minutes and the user is more than 300~m away, the app
+warns that the user might be late.
+
+Every suggestion shown, PoI opened and notification sent is stored as an event. The
+\emph{history} screen lists them with their reason and lets the user give feedback among
+\emph{useful}, \emph{not useful}, \emph{saved} and \emph{ignored}, for suggestions and
+notifications alike. Feedback is a toggle and is saved on the back-end, with an optimistic
+update that is rolled back if saving fails.
+
+\section{Offline Support}\label{sec:offline}
+The list of PoIs and the geofences are cached on the device, together with the time they
+were saved. Whenever the app can reach the back-end it refreshes the cache; the map screen
+refetches every time it gets the focus, because the tab stays mounted and would otherwise
+never notice a change of connectivity. If the request fails, the map shows the cached
+PoIs, and the nearby screen recomputes distance, open status and relevance locally with the
+same rule as the back-end (Section~\ref{sec:ranking}). A banner states that the data is
+offline and when it was saved. The notification center also reads the cached PoIs and
+geofences, so proximity and geofence notifications keep working without a connection.
+
+\section{Location Privacy}\label{sec:privacy}
+\subsection{Technique}
+Sending the exact position to a service can reveal habits and places the user visits. We
+implement \emph{geo-indistinguishability}~\cite{andres2013}, a formulation of differential
+privacy~\cite{dwork2006} for locations: a randomized mechanism $K$ is
+$\varepsilon$-geo-indistinguishable if for all locations $x, x'$ and every set $Z$ of
+outputs
+\begin{equation}
+K(x)(Z) \le e^{\varepsilon\, d(x,x')}\, K(x')(Z).
+\end{equation}
+The mechanism adds noise drawn from the planar Laplace distribution centered on the true
+position, with density $\frac{\varepsilon^{2}}{2\pi} e^{-\varepsilon d}$. The direction of
+the displacement is uniform and the distance $r$ has cumulative distribution
+$C_\varepsilon(r) = 1-(1+\varepsilon r)e^{-\varepsilon r}$, with mean $2/\varepsilon$ and
+median about $1.678/\varepsilon$. We sample $r$ by inverting $C_\varepsilon$ numerically
+with bisection, which avoids special functions. Smaller $\varepsilon$ means more noise,
+hence more privacy and less precision.
+
+The mechanism is applied in the single function that every screen uses to get the user
+position, so mapping, nearby services and notifications automatically work on the
+protected position. The user chooses among four levels (Table~\ref{tab:eval}).
+
+\subsection{Evaluation}
+We evaluate the effect on the quality of service (QoS) with a Monte Carlo simulation that
+runs the code of the app on the 642 real PoIs. We draw 50 user positions, each uniformly
+within 200~m of a random university PoI, and 300 perturbations per position and level
+(15\,000 samples per level), at a fixed instant (Monday 12:30, when 628 PoIs are open).
+Privacy is measured as the mean displacement between true and protected position. QoS loss
+is measured as the percentage of samples in which the nearest open PoI differs from the one
+computed on the true position, and as the mean error on the distance reported to that
+PoI. The script is in the project repository (\texttt{docs/privacy\_eval.mjs}) and uses a
+fixed random seed.
+
+\begin{table}[t]
+\caption{Privacy levels and measured effect (15\,000 samples per level).}
+\label{tab:eval}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lrrrr}
+\toprule
+ & $\varepsilon$ & Mean & Nearest PoI & Mean dist. \\
+Level & (m$^{-1}$) & displ. (m) & changed (\%) & error (m) \\
+\midrule
+Off & --- & 0 & 0 & 0 \\
+Low & 1/30 & 59.9 & 40.4 & 38.3 \\
+Medium & 1/100 & 199.7 & 69.0 & 147.4 \\
+High & 1/300 & 602.8 & 86.9 & 529.1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The measured mean displacement matches the theoretical value $2/\varepsilon$ (60, 200 and
+600~m for the three levels), which validates the implementation.
+Fig.~\ref{fig:tradeoff} shows the trade-off: already a mean displacement
+of 60~m changes the nearest open PoI in 40\% of the cases, because university PoIs are
+dense, and at the highest level the suggestion is almost always different. The distance
+error grows more slowly than the displacement, since moving the user does not always
+change the distance to the true PoI by the full amount.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.95\columnwidth, height=5.2cm,
+  xlabel={Privacy: mean displacement (m)},
+  ylabel={QoS loss: nearest PoI changed (\%)},
+  xmin=0, xmax=720, ymin=0, ymax=100, grid=major,
+  nodes near coords, point meta=explicit symbolic,
+  every node near coord/.append style={font=\footnotesize, anchor=south west}]
+\addplot[mark=*, thick] coordinates {
+  (0,0) [Off] (59.9,40.4) [Low] (199.7,69.0) [Medium] (602.8,86.9) [High]};
+\end{axis}
+\end{tikzpicture}
+\caption{Privacy versus quality-of-service trade-off of the four levels.}
+\label{fig:tradeoff}
+\end{figure}
+
+\subsection{Other Techniques Considered}
+Rounding the coordinates to a grid is simple but offers no formal guarantee. Spatial
+cloaking with $k$-anonymity~\cite{gruteser2003} needs $k$ real concurrent users or a
+trusted anonymizer, which a single-device demonstration cannot provide. Mix
+zones~\cite{beresford2003} rely on changing pseudonyms, but our stable user identifier
+underlies the history, agenda and preferences. Dummy locations bring little when the
+server is our own back-end. Perturbation needs no extra infrastructure and offers a formal
+guarantee.
+
+\subsection{Limitations}
+The guarantee holds for each single query. Since a fresh noise sample is drawn at each
+call, an observer who collects many protected positions of a user standing still can
+average them and narrow down the true position, so privacy degrades with repeated queries
+from the same place.
+
+\section{Web Dashboard and Deployment}\label{sec:dash}
+The web dashboard supports the creation, editing and deletion of PoIs, shows an
+interactive map with the PoIs grouped by category, and presents aggregate statistics with
+filters on category, area and time interval: most selected PoIs, most requested
+categories, number of suggestions generated, a daily timeline and a heatmap of where
+suggestions are generated. The reason of each suggestion is shown in text.
+\todo{add a screenshot of the dashboard and check the list of features}
+
+The whole platform is containerized. A \texttt{docker-compose.yaml} defines three
+services: the PostGIS database, with a health check and a persistent volume, the back-end
+and the dashboard, which start with a single command. The back-end waits for the healthy
+database before starting.
+
+\section{Limitations and Future Work}
+Notifications are produced only while the app is in the foreground. Moving to native
+geofencing and background location would remove this limitation, but requires a
+development build and a separate handling of the simulated position. Opening hours are
+wall-clock times, so the back-end must run with the time zone of the campus to compute
+``open now'' correctly. The platform has no authentication: users are anonymous
+identifiers created at first use. The evaluation is a simulation on synthetic positions;
+a user study would be needed to assess how useful the suggestions are in practice.
+\todo{add the limitations you consider relevant and check these against the final system}
+
+\section{Conclusion}
+Campus Assistant shows how a few context sources (position, time, preferences and agenda)
+can turn a map into a system that suggests the right service at the right moment and
+explains why. The geofencing and notification mechanisms, the offline support and the
+privacy layer are built on a single path for obtaining the position, which kept the
+features consistent with each other. The privacy evaluation quantifies the cost of
+protection on the suggestions, giving the user an informed choice among the levels.
+
+\begin{thebibliography}{00}
+\bibitem{dey2001} A. K. Dey, ``Understanding and using context,'' Personal and Ubiquitous Computing, vol. 5, no. 1, pp. 4--7, 2001.
+\bibitem{andres2013} M. E. Andr\'es, N. E. Bordenabe, K. Chatzikokolakis, and C. Palamidessi, ``Geo-indistinguishability: Differential privacy for location-based systems,'' in Proc. ACM SIGSAC Conf. Computer and Communications Security (CCS), 2013.
+\bibitem{dwork2006} C. Dwork, ``Differential privacy,'' in Proc. Int. Colloquium on Automata, Languages and Programming (ICALP), 2006, pp. 1--12.
+\bibitem{gruteser2003} M. Gruteser and D. Grunwald, ``Anonymous usage of location-based services through spatial and temporal cloaking,'' in Proc. Int. Conf. Mobile Systems, Applications and Services (MobiSys), 2003, pp. 31--42.
+\bibitem{beresford2003} A. R. Beresford and F. Stajano, ``Location privacy in pervasive computing,'' IEEE Pervasive Computing, vol. 2, no. 1, pp. 46--55, 2003.
+\end{thebibliography}
+
+\end{document}
