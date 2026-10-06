@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Campus Assistant",
+  title: "CampusSense",
   description: "Dashboard context-aware per il campus universitario",
 };
 

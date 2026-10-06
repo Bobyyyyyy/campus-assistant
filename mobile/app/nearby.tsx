@@ -4,7 +4,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { MaterialIcons } from "@expo/vector-icons";
 import { getNearby, NearbyPOI, POI } from "../src/services/api";
 import { getPreferredCategory, logEvent } from "../src/services/user";
-import { getCurrentLocation } from "../src/services/location";
+import { getCurrentLocation, protectLocation, type Coords } from "../src/services/location";
 import { loadCache, formatCachedAt } from "../src/lib/offlineCache";
 import { haversineMeters } from "../src/lib/geo";
 import { isOpenNow } from "../src/lib/openNow";
@@ -75,21 +75,23 @@ export default function NearbyScreen() {
   useEffect(() => {
     (async () => {
       try {
-        let latitude: number;
-        let longitude: number;
+        // `local` is used for on-device computations (offline ranking), `sent` is
+        // what leaves the device: the nearby query and the logged events.
+        let local: Coords;
+        let sent: Coords;
 
         if (lat && lon) {
-          latitude = Number(lat);
-          longitude = Number(lon);
+          // Venue of an event, not the user's position: nothing to protect.
+          local = { lat: Number(lat), lon: Number(lon) };
+          sent = local;
         } else {
-          const loc = await getCurrentLocation();
-          latitude = loc.lat;
-          longitude = loc.lon;
+          local = await getCurrentLocation();
+          sent = await protectLocation(local);
         }
 
         const pref = await getPreferredCategory();
         try {
-          const data = await getNearby(latitude, longitude, pref);
+          const data = await getNearby(sent.lat, sent.lon, pref);
           setItems(data);
           setOffline(false);
           for (const poi of data.slice(0, MAX_LOGGED_SUGGESTIONS)) {
@@ -97,14 +99,14 @@ export default function NearbyScreen() {
               eventType: "suggestion_shown",
               poiId: poi.id,
               reason: poi.reason,
-              lat: latitude,
-              lon: longitude,
+              lat: sent.lat,
+              lon: sent.lon,
             });
           }
         } catch (err) {
           const cached = await loadCache<POI[]>(POI_CACHE_KEY);
           if (!cached) throw err;
-          setItems(nearbyFromCache(cached.data, latitude, longitude, pref));
+          setItems(nearbyFromCache(cached.data, local.lat, local.lon, pref));
           setOffline(true);
           setCachedAt(cached.savedAt);
         }

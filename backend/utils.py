@@ -1,15 +1,20 @@
 from datetime import datetime
 from enum import Enum
+from zoneinfo import ZoneInfo
 
 DAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+
+# Opening hours are wall-clock times at the campus, while the server (e.g. a
+# Docker container) usually runs in UTC: evaluate "now" in the campus time zone.
+CAMPUS_TZ = ZoneInfo("Europe/Rome")
 
 def is_open_now(hours: dict | None, now: datetime | None = None) -> bool:
 
     if hours is None:
-        return True 
+        return True
 
     if now is None:
-        now = datetime.now()
+        now = datetime.now(CAMPUS_TZ)
 
     day_key = DAY_KEYS[now.weekday()]
     slots = hours.get(day_key, [])

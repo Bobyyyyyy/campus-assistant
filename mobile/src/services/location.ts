@@ -82,11 +82,13 @@ export async function setPrivacyLevel(level: PrivacyLevel): Promise<void> {
 
 
 /**
- * The device/simulated position with no privacy protection applied — used
- * only where the true position is genuinely needed. 
- * @returns 
+ * The true position of the user: the simulated point when that mode is active,
+ * otherwise the real GPS position. It is meant for decisions taken on the device
+ * (distances, geofences, proximity, offline ranking) and must never be sent to
+ * the back-end as it is: pass it through protectLocation() first.
+ * @returns the true (simulated or real) position of the user
  */
-export async function getRawCurrentLocation(): Promise<Coords> {
+export async function getCurrentLocation(): Promise<Coords> {
   const mode = await getLocationMode();
   if (mode === "simulated") {
     const sim = await getSimulatedLocation();
@@ -114,14 +116,16 @@ export async function getRawCurrentLocation(): Promise<Coords> {
 }
 
 /**
- * Single entry point every screen should use to get where the user is:
- * transparently returns the simulated point when that mode is active,
- * @returns simulated/real position of the user
+ * Applies the configured location-privacy level (planar Laplace perturbation)
+ * to a position. Every position of the user that leaves the device (nearby
+ * query, logged events) goes through this function. A fresh noise sample is
+ * drawn at each call.
+ * @param position the true position to protect
+ * @returns the perturbed position, or the same one when the level is off
  */
-export async function getCurrentLocation(): Promise<Coords> {
-  const raw = await getRawCurrentLocation();
+export async function protectLocation(position: Coords): Promise<Coords> {
   const level = await getPrivacyLevel();
   const epsilon = epsilonForLevel(level);
-  if (epsilon === null) return raw;
-  return laplacePerturb(raw.lat, raw.lon, epsilon);
+  if (epsilon === null) return position;
+  return laplacePerturb(position.lat, position.lon, epsilon);
 }

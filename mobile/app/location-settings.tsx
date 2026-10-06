@@ -9,7 +9,7 @@ import {
   setLocationMode,
   getSimulatedLocation,
   setSimulatedLocation,
-  getRawCurrentLocation,
+  getCurrentLocation,
   getPrivacyLevel,
   setPrivacyLevel,
   type LocationMode,
@@ -78,7 +78,7 @@ export default function LocationSettingsScreen() {
    */
   async function refreshPrivacyPreview(level: PrivacyLevel) {
     try {
-      const raw = await getRawCurrentLocation();
+      const raw = await getCurrentLocation();
       setPreviewRaw(raw);
       setPreviewError(null);
       const epsilon = epsilonForLevel(level);
@@ -184,8 +184,9 @@ export default function LocationSettingsScreen() {
       <Text style={styles.sectionTitle}>Location-aware privacy</Text>
       <Text style={styles.hint}>
         Geo-indistinguishability perturbation (planar Laplace): adds random noise to the position
-        before it is used by the map, nearby services and notifications. The higher the level, the
-        stronger the protection but the less accurate the suggestions.
+        every time it is sent to the server (nearby services query and logged events). Decisions
+        taken on the device keep using the exact position. The higher the level, the stronger the
+        protection but the less accurate the suggestions from the server.
       </Text>
       <TouchableOpacity
         style={styles.evalLink}
@@ -247,7 +248,7 @@ export default function LocationSettingsScreen() {
         {previewProtected && (
           <Marker
             coordinate={{ latitude: previewProtected.lat, longitude: previewProtected.lon }}
-            title="Protected location (what the app uses)"
+            title="Protected location (what the server sees)"
             pinColor="#e67e22"
           />
         )}

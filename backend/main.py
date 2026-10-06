@@ -16,7 +16,7 @@ Base.metadata.create_all(bind=engine)
     #conn.execute(text("CREATE INDEX IF NOT EXISTS idx_poi_geom ON poi USING GIST (geom)"))
     #conn.commit()
 
-app = FastAPI(title="Campus Assistant API")
+app = FastAPI(title="CampusSense API")
 
 app.add_middleware(
     CORSMiddleware,

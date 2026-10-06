@@ -27,7 +27,7 @@ export default function NavBar() {
 
   return (
     <header className="z-[1200] flex h-14 shrink-0 items-center gap-1 border-b border-zinc-200 bg-white px-4 shadow-sm">
-      <span className="mr-4 text-lg font-bold text-[#0077cc]">Campus Assistant</span>
+      <span className="mr-4 text-lg font-bold text-[#0077cc]">CampusSense</span>
       <nav className="flex items-center gap-1">
         {LINKS.map((link) => {
           const active = pathname === link.href;

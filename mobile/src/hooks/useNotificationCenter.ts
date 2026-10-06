@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getNextCalendarEvent, Geofence, NextCalendarEvent, POI } from "../services/api";
-import { getCurrentLocation } from "../services/location";
+import { getCurrentLocation, protectLocation, type Coords } from "../services/location";
 import { loadCache } from "../lib/offlineCache";
 import { isOpenNow } from "../lib/openNow";
 import { haversineMeters } from "../lib/geo";
@@ -20,7 +20,7 @@ import { registerNotificationTrigger } from "../services/notificationTrigger";
 
 const POI_CACHE_KEY = "pois";
 const GEOFENCE_CACHE_KEY = "geofences";
-const TICK_INTERVAL_MS = 120000; // lower (e.g. 20000) to speed up manual testing
+const TICK_INTERVAL_MS = 60000; // lower (e.g. 20000) to speed up manual testing
 const PROXIMITY_RADIUS_M = 1000;
 const CALENDAR_REMINDER_STEP_MIN = 5;
 const AUTO_DISMISS_MS = 8000;
@@ -51,7 +51,7 @@ export function useNotificationCenter() {
   */
 
   const checkProximity = useCallback(
-    async (lat: number, lon: number) => {
+    async (lat: number, lon: number, reported: Coords) => {
       const preferredCategory = await getPreferredCategory();
       if (!preferredCategory) return;
 
@@ -76,8 +76,8 @@ export function useNotificationCenter() {
       logEvent({
         eventType: "notification_sent",
         poiId: nearest.poi.id,
-        lat,
-        lon,
+        lat: reported.lat,
+        lon: reported.lon,
       });
     },
     [enqueue]
@@ -88,7 +88,7 @@ export function useNotificationCenter() {
    * intervals prior to start time, calculating distance when coordinates exist.
    */
   const checkCalendarReminder = useCallback(
-    async (lat: number, lon: number) => {
+    async (lat: number, lon: number, reported: Coords) => {
       const user = await getSavedUser();
       if (!user) return;
 
@@ -109,15 +109,15 @@ export function useNotificationCenter() {
       logEvent({
         eventType: "notification_sent",
         poiId: next.poi_id ?? null,
-        lat,
-        lon,
+        lat: reported.lat,
+        lon: reported.lon,
       });
     },
     [enqueue]
   );
 
   const checkGeofences = useCallback(
-    async (lat: number, lon: number) => {
+    async (lat: number, lon: number, reported: Coords) => {
       const cached = await loadCache<Geofence[]>(GEOFENCE_CACHE_KEY);
       if (!cached || cached.data.length === 0) return;
 
@@ -139,8 +139,8 @@ export function useNotificationCenter() {
         logEvent({
           eventType: "notification_sent",
           poiId: g.poi_id ?? null,
-          lat,
-          lon,
+          lat: reported.lat,
+          lon: reported.lon,
         });
       }
     },
@@ -151,24 +151,28 @@ export function useNotificationCenter() {
   /**
    * Obtains the user's current coordinates and executes all check routines
    * concurrently while isolating individual errors to avoid aborting the cycle.
+   * The checks use the true position, since they run on the device; only the
+   * position written in the logged events, which is sent to the back-end, is
+   * the protected one.
    */
   const tick = useCallback(async () => {
-    let loc;
+    let loc: Coords;
     try {
       loc = await getCurrentLocation();
     } catch (err) {
       console.log("Notification center: location fetch failed:", err);
       return;
     }
+    const reported = await protectLocation(loc);
 
     await Promise.all([
-      checkProximity(loc.lat, loc.lon).catch((err) =>
+      checkProximity(loc.lat, loc.lon, reported).catch((err) =>
         console.log("Proximity check failed:", err)
       ),
-      checkCalendarReminder(loc.lat, loc.lon).catch((err) =>
+      checkCalendarReminder(loc.lat, loc.lon, reported).catch((err) =>
         console.log("Calendar reminder check failed:", err)
       ),
-      checkGeofences(loc.lat, loc.lon).catch((err) =>
+      checkGeofences(loc.lat, loc.lon, reported).catch((err) =>
         console.log("Geofence check failed:", err)
       ),
     ]);

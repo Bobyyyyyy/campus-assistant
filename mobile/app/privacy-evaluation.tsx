@@ -9,7 +9,7 @@ import { useState } from "react";
 import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
 import { POI } from "../src/services/api";
-import { getRawCurrentLocation } from "../src/services/location";
+import { getCurrentLocation } from "../src/services/location";
 import { loadCache } from "../src/lib/offlineCache";
 import { isOpenNow } from "../src/lib/openNow";
 import { haversineMeters } from "../src/lib/geo";
@@ -108,7 +108,7 @@ export default function PrivacyEvaluationScreen() {
     setError(null);
     try {
       const [loc, cached] = await Promise.all([
-        getRawCurrentLocation(),
+        getCurrentLocation(),
         loadCache<POI[]>(POI_CACHE_KEY),
       ]);
       if (!cached || cached.data.length === 0) {
