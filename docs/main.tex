@@ -238,10 +238,10 @@ times of the day, or with a different preferred category}
 \subsection{Contextual Notifications}\label{sec:notif}
 \subsubsection{Notification Center}
 All notifications are produced by a single \emph{notification center}, mounted in the root
-layout of the app so that it works on every screen. A timer, set to 120~s, runs three
+layout of the app so that it works on every screen. A timer, set to 120s, runs three
 independent checkers in parallel and puts what they find in a queue, so that two
 notifications fired on the same tick are shown one after the other instead of overwriting
-each other. Each notification is an in-app banner that disappears after 8~s or when
+each other. Each notification is an in-app banner that disappears after 8s or when
 dismissed, and tapping it opens the related screen. Every notification is also stored as a
 \texttt{notification\_sent} event, which makes it appear in the history and in the
 dashboard analytics. When the simulated position is moved by hand, the app forces an
@@ -264,10 +264,10 @@ Section~\ref{sec:geofence}.
 
 \subsection{Geofencing}\label{sec:geofence}
 The user defines areas associated with buildings or services. An area is either a
-\emph{circle}) or a \emph{polygon}, drawn by
+\emph{circle} or a \emph{polygon}, drawn by
 tapping the map, with an optional link to a PoI. Areas are stored in the back-end and
 cached on the device. Membership is computed on the device: for a circle, by comparing the
-haversine distance from the center with the radius; for a polygon, with the ray-casting
+Haversine distance from the center with the radius; for a polygon, with the ray-casting
 point-in-polygon test.
 
 Entry and exit events are detected by comparing, at each tick, the set of areas that
