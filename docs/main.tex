@@ -315,19 +315,41 @@ dataset, for which only the area around the user would be cached.
 \subsubsection{Technique}
 Sending the exact position to a service can reveal habits and places the user visits. We
 implement \emph{geo-indistinguishability}~\cite{andres2013}, a formulation of differential
-privacy~\cite{dwork2006} for locations: a randomized mechanism $K$ is
-$\varepsilon$-geo-indistinguishable if for all locations $x, x'$ and every set $Z$ of
-outputs
+privacy~\cite{dwork2006} for locations. Let $x$ be the real position and $z$ the position
+observed by the server. The mechanism is $\varepsilon$-geo-indistinguishable if, for every
+other real position $x'$,
 \begin{equation}
-K(x)(Z) \le e^{\varepsilon\, d(x,x')}\, K(x')(Z).
+P(z \mid x) \le e^{\varepsilon \cdot d(x,x')} \cdot P(z \mid x'),
 \end{equation}
-The mechanism adds noise drawn from the planar Laplace distribution centered on the true
-position, with density $\frac{\varepsilon^{2}}{2\pi} e^{-\varepsilon d}$. The direction of
-the displacement is uniform and the distance $r$ has cumulative distribution
+where $d$ is the distance and $\varepsilon$ is the tunable privacy parameter. Two close
+positions produce almost the same probabilities, so the server cannot tell them apart;
+two distant positions can be distinguished more easily, hence the privacy degrades with
+distance.
+
+The observed position is obtained by adding planar Laplace noise to the real coordinates,
+$z = x + \eta$. The noise is generated in three steps: (1) sample the angle
+$\theta \sim \mathrm{Uniform}(0, 2\pi)$; (2) sample the radius $r$ from the planar Laplace
+distribution; (3) perturb the position with
+\begin{align}
+\eta_x &= r\cos\theta, & \eta_y &= r\sin\theta, \\
+x' &= x + \eta_x, & y' &= y + \eta_y .
+\end{align}
+The one-dimensional Laplace density is
+$\mathrm{Lap}(x \mid \mu, b) = \frac{1}{2b}\, e^{-|x-\mu|/b}$ with scale $b = \Delta f/\varepsilon$,
+where $\Delta f$ is the sensitivity of the function, i.e., the maximum change of the output
+when one individual changes. It is symmetric, peaked at the true value (small noise is the
+most likely) and decays exponentially (large noise is rare); a small $b$ gives less noise
+and a large $b$ more noise. In the planar case, with unit sensitivity, the density at
+distance $d$ from the true position is $\frac{\varepsilon^{2}}{2\pi} e^{-\varepsilon d}$ and
+the radius has cumulative distribution
 $C_\varepsilon(r) = 1-(1+\varepsilon r)e^{-\varepsilon r}$, with mean $2/\varepsilon$ and
-median about $1.678/\varepsilon$. We sample $r$ by inverting $C_\varepsilon$ numerically
-with bisection, which avoids special functions. Smaller $\varepsilon$ means more noise,
-hence more privacy and less precision.
+median about $1.678/\varepsilon$. The closed-form inverse of $C_\varepsilon$ requires the
+Lambert $W$ function~\cite{andres2013}, which is not available in JavaScript; since
+$C_\varepsilon$ is monotonic, we sample $r$ by inverting it numerically with bisection,
+which uses only the exponential function and, with 40 iterations, is far more precise than
+the meter-scale noise. Smaller $\varepsilon$ means more noise,
+hence more privacy and less precision. Unlike uniform noise, which creates a hard boundary,
+the Laplace noise creates a smooth uncertainty, which is required for differential privacy.
 
 The mechanism is applied at the boundary of the device: the exact position is used for all
 the decisions taken locally (distance from a venue, geofences, proximity
@@ -335,6 +357,28 @@ notifications, offline ranking), while every position of the user that is sent t
 back-end, that is the nearby-services query and the logged events, goes through the
 perturbation. Hence only the suggestions computed by the server lose accuracy. The user
 chooses among four levels (Table~\ref{tab:eval}).
+
+\subsubsection{Other Techniques}
+Other approaches exist in the literature. \emph{Spatial cloaking} and
+\emph{$k$-anonymity}~\cite{gruteser2003} replace the position with a region that contains
+at least $k$ users, so that the user cannot be told apart from the others; this requires a
+trusted anonymizer that knows all the positions, and in a small deployment like ours there
+are not enough users to build the regions. \emph{Dummy locations}~\cite{beresford2003}
+send several fake positions together with the real one, which multiplies the queries and
+the load on the server. \emph{Obfuscation by rounding} (e.g., snapping to a grid) is
+simple but gives no formal guarantee and is deterministic, so it is easy to invert.
+Geo-indistinguishability instead works entirely on the device, needs no trusted third
+party, offers a formal guarantee, and its parameter $\varepsilon$ gives a direct control
+of the privacy-accuracy trade-off, which we evaluate in Section~\ref{sec:results}.
+
+\subsubsection{Repeated Queries}
+The guarantee holds for a single report. Each query is perturbed independently, so an
+observer who receives many reports from the same position can average them and estimate
+the real position; the privacy loss grows with the number of queries
+(composition of differential privacy). We do not mitigate this: the level is fixed by
+the user and each report uses fresh noise. Possible countermeasures are to reuse the same
+perturbed position while the user is still, or to limit the number of reports.
+
 \subsection{Web Dashboard}\label{sec:dash}
 The web dashboard supports the creation, editing and deletion of PoIs, shows an
 interactive map with the PoIs grouped by category, and presents aggregate statistics with

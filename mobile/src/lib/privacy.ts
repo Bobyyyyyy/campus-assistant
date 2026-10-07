@@ -2,8 +2,7 @@ const METERS_PER_DEGREE_LAT = 111320;
 
 /**
  * Inverts the planar-Laplace radial CDF, F(r) = 1 - (1 + eps*r) * e^(-eps*r),
- * via bisection instead of the closed-form Lambert W_-1 solution (Andrés et
- * al., "Geo-Indistinguishability", 2013) — same distribution, no special
+ * via bisection instead of the closed-form Lambert W_-1 solution, same distribution, no special
  * functions needed, and plenty precise for meter-scale noise.
  */
 function sampleLaplaceRadius(epsilon: number, p: number): number {
@@ -49,12 +48,12 @@ export type PrivacyLevel = "off" | "low" | "medium" | "high";
  * epsilon in 1/meters. Chosen so the median displacement (r solving
  * (1+eps*r)*e^(-eps*r) = 0.5, i.e. r ~= 1.678/epsilon) is roughly readable
  * on a campus map. Verified empirically (20k samples): low -> ~50m median,
- * medium -> ~167m, high -> ~503m.
+ * medium -> ~168m, high -> ~503m.
  */
 export const PRIVACY_LEVEL_EPSILON: Record<Exclude<PrivacyLevel, "off">, number> = {
-  low: 1 / 30, // median displacement ~42 m
-  medium: 1 / 100, // ~139 m
-  high: 1 / 300, // ~416 m
+  low: 1 / 30, // median displacement ~50 m
+  medium: 1 / 100, // ~168 m
+  high: 1 / 300, // ~503 m
 };
 
 export function epsilonForLevel(level: PrivacyLevel): number | null {

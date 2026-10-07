@@ -1,7 +1,7 @@
 # Fdb version 4
-["pdflatex"] 1791299544.25874 "/home/alessandro/campus-assistant/docs/main.tex" "main.pdf" "main" 1791299545.00831 0
+["pdflatex"] 1791367989.03261 "/home/alessandro/campus-assistant/docs/main.tex" "main.pdf" "main" 1791367989.56978 0
   "/etc/texmf/web2c/texmf.cnf" 1774907932.55747 475 c0e671620eb5563b2130f56340a5fde8 ""
-  "/home/alessandro/campus-assistant/docs/main.tex" 1791299544.04262 22583 723809a490c32a3de984e75fe8edb357 ""
+  "/home/alessandro/campus-assistant/docs/main.tex" 1791367988.30174 25603 883177624c95186a7e0ca89f5c9d4e96 ""
   "/usr/share/texlive/texmf-dist/fonts/enc/dvips/base/8r.enc" 1165713224 4850 80dc9bab7f31fb78a000ccfed0e27cab ""
   "/usr/share/texlive/texmf-dist/fonts/map/fontname/texfonts.map" 1577235249 3524 cb3e574dea2d1052e39280babc910dc8 ""
   "/usr/share/texlive/texmf-dist/fonts/tfm/adobe/courier/pcrr8r.tfm" 1136768653 1292 bd42be2f344128bff6d35d98474adfe3 ""
@@ -203,8 +203,8 @@
   "/usr/share/texmf/web2c/texmf.cnf" 1707919699 40399 f2c302f7d2af602abb742093540a5834 ""
   "/var/lib/texmf/fonts/map/pdftex/updmap/pdftex.map" 1791207860.77757 128028 f533b797fba58d231669ea19e894e23e ""
   "/var/lib/texmf/web2c/pdftex/pdflatex.fmt" 1791207873 6802362 be9d3d1bc6977da0229a0b9e6727cf82 ""
-  "main.aux" 1791299544.91613 4033 d89e079838b8edccfdec1d163d5f8f24 "pdflatex"
-  "main.tex" 1791299544.04262 22583 723809a490c32a3de984e75fe8edb357 ""
+  "main.aux" 1791367989.50278 4352 2647618a3a0be6dcb670d565bc012929 "pdflatex"
+  "main.tex" 1791367988.30174 25603 883177624c95186a7e0ca89f5c9d4e96 ""
   (generated)
   "main.aux"
   "main.log"
