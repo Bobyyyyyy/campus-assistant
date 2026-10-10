@@ -9,9 +9,7 @@ async function createFreshDashboardUser(): Promise<string> {
   const user = await createUser("Dashboard Web");
   try {
     localStorage.setItem(STORAGE_KEY, user.id);
-  } catch {
-    // per-viewer convenience only; a lost id just means a new one next time
-  }
+  } catch {}
   cachedUserId = user.id;
   return user.id;
 }
@@ -29,9 +27,6 @@ export async function getOrCreateDashboardUserId(): Promise<string> {
     }
 
     if (stored) {
-      // The id in localStorage may no longer exist server-side (e.g. the
-      // database was reset). Validate it once per session instead of
-      // trusting it forever, otherwise every call silently 404s from then on.
       const stillExists = await getUser(stored)
         .then(() => true)
         .catch(() => false);
@@ -66,14 +61,10 @@ function postEventAs(userId: string, input: LogEventInput) {
   });
 }
 
-/** Fire-and-forget: logging must never break the dashboard UI. */
 export function logEvent(input: LogEventInput): void {
   getOrCreateDashboardUserId()
     .then((userId) =>
       postEventAs(userId, input).catch((err) => {
-        // The cached id was valid at session start but no longer is (e.g. the
-        // database was reset mid-session): recover once instead of dropping
-        // every event silently from now on.
         if (!String(err?.message).includes("404")) throw err;
         return createFreshDashboardUser().then((freshId) => postEventAs(freshId, input));
       })

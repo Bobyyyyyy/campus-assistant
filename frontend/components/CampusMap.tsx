@@ -16,12 +16,7 @@ function RecenterOnLocation({ location }: { location: [number, number] | null })
   return null;
 }
 
-export default function CampusMap({
-  pois,
-  userLocation,
-  onSelectPoi,
-  radiusCircle,
-}: {
+export default function CampusMap({pois, userLocation, onSelectPoi, radiusCircle}: {
   pois: POI[];
   userLocation: [number, number] | null;
   onSelectPoi: (poi: POI) => void;

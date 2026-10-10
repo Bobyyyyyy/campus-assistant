@@ -1,11 +1,6 @@
 const EARTH_RADIUS_M = 6371000;
 
-export function haversineMeters(
-  lat1: number,
-  lon1: number,
-  lat2: number,
-  lon2: number
-): number {
+export function haversineMeters( lat1: number, lon1: number, lat2: number, lon2: number ): number {
   const toRad = (deg: number) => (deg * Math.PI) / 180;
   const dLat = toRad(lat2 - lat1);
   const dLon = toRad(lon2 - lon1);

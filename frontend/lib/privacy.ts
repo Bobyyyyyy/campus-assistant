@@ -1,11 +1,5 @@
 const METERS_PER_DEGREE_LAT = 111320;
 
-/**
- * Location perturbation: displaces a point by a random offset, uniformly
- * distributed over the disk of the given radius (not just its edge), which
- * is the standard way to add spatial noise for location privacy.
- * radius <= 0 returns the point unchanged (no privacy protection).
- */
 export function perturbCoordinate(
   lat: number,
   lon: number,

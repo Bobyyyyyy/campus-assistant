@@ -1,12 +1,7 @@
 import { CATEGORY_ICONS, colorForCategory } from "../lib/categories";
 import { MdPlace } from "react-icons/md";
 
-const LABELS: Record<string, string> = {
-  ristorazione: "Ristorazione",
-  fontanella: "Fontanelle",
-  unibo: "UniBo",
-  museo: "Musei",
-};
+const LABELS: Record<string, string> = { ristorazione: "Ristorazione", fontanella: "Fontanelle", unibo: "UniBo", museo: "Musei" };
 
 export default function CategoryBadge({ category }: { category: string }) {
   const color = colorForCategory(category);

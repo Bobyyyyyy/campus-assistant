@@ -7,15 +7,7 @@ import { CATEGORIES } from "../lib/categories";
 
 const EDITABLE_CATEGORIES = CATEGORIES.filter((c) => c.key !== "all");
 
-export default function PoiFormModal({
-  poi,
-  onClose,
-  onSaved,
-}: {
-  poi: POI | null;
-  onClose: () => void;
-  onSaved: () => void;
-}) {
+export default function PoiFormModal({ poi, onClose, onSaved}: { poi: POI | null; onClose: () => void; onSaved: () => void}) {
   const isEdit = poi !== null;
   const [name, setName] = useState(poi?.name ?? "");
   const [category, setCategory] = useState(poi?.category ?? EDITABLE_CATEGORIES[0].key);
@@ -136,7 +128,7 @@ export default function PoiFormModal({
               checked={hidden}
               onChange={(e) => setHidden(e.target.checked)}
             />
-            Nascosto (non mostrato su mappa e ricerche)
+            Nascosto
           </label>
 
           <p className="text-xs text-zinc-400">

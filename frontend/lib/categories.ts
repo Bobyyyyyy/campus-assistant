@@ -1,11 +1,4 @@
-import {
-  MdApps,
-  MdRestaurant,
-  MdWaterDrop,
-  MdSchool,
-  MdMuseum,
-  MdPlace,
-} from "react-icons/md";
+import { MdApps, MdRestaurant, MdWaterDrop, MdSchool, MdMuseum, MdPlace } from "react-icons/md";
 import type { IconType } from "react-icons";
 
 export type CategoryKey = "all" | "ristorazione" | "fontanella" | "unibo" | "museo";

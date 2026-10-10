@@ -42,12 +42,6 @@ export default function ProfileClient() {
   return (
     <div className="h-full w-full overflow-y-auto p-6">
       <h1 className="mb-1 text-2xl font-bold text-zinc-900">Profilo</h1>
-      <p className="mb-5 max-w-xl text-sm text-zinc-500">
-        Profilo minimale di questa sessione del browser (nessun login). La categoria
-        preferita influenza il ranking dei risultati in{" "}
-        <span className="font-medium text-zinc-700">Suggerimenti</span> e viene usata
-        come pre-selezione di default in quella pagina.
-      </p>
 
       {error && (
         <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">

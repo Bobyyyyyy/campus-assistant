@@ -2,12 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { MdThumbDown, MdThumbUp } from "react-icons/md";
-import {
-  getUserHistory,
-  setEventFeedback,
-  type Feedback,
-  type HistoryEntry,
-} from "../services/api";
+import { getUserHistory, setEventFeedback, type Feedback, type HistoryEntry } from "../services/api";
 import { getOrCreateDashboardUserId } from "../lib/session";
 import { eventTypeLabel } from "../lib/eventLabels";
 import { reasonLabel } from "../lib/reason";
@@ -43,9 +38,11 @@ export default function HistoryClient() {
 
   function handleFeedback(entry: HistoryEntry, value: Feedback) {
     const next = entry.feedback === value ? null : value;
+
     setEntries((prev) =>
       prev.map((e) => (e.id === entry.id ? { ...e, feedback: next } : e))
     );
+
     setEventFeedback(entry.id, next).catch((err) => {
       console.warn("Failed to save feedback:", err);
       setEntries((prev) =>
@@ -59,11 +56,6 @@ export default function HistoryClient() {
       <h2 className="mb-1 text-sm font-semibold uppercase tracking-wide text-zinc-500">
         Storico suggerimenti
       </h2>
-      <p className="mb-4 text-sm text-zinc-500">
-        Suggerimenti mostrati e PoI selezionati in questa sessione del browser
-        {userId && <span className="text-zinc-400"> (utente {userId.slice(0, 8)}…)</span>}.
-        Per i suggerimenti puoi indicare se sono stati utili.
-      </p>
 
       {error && (
         <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
@@ -75,7 +67,7 @@ export default function HistoryClient() {
         <table className="w-full text-left text-sm">
           <thead className="bg-zinc-50 text-xs uppercase tracking-wide text-zinc-500">
             <tr>
-              <th className="px-4 py-3 font-semibold">Quando</th>
+              <th className="px-4 py-3 font-semibold">Data</th>
               <th className="px-4 py-3 font-semibold">Tipo</th>
               <th className="px-4 py-3 font-semibold">PoI</th>
               <th className="px-4 py-3 font-semibold">Motivo</th>

@@ -2,12 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { MdMyLocation } from "react-icons/md";
-import {
-  getAllPOIs,
-  getEventStats,
-  type EventStats,
-  type POI,
-} from "../services/api";
+import { getAllPOIs, getEventStats, type EventStats, type POI } from "../services/api";
 import { CATEGORIES, colorForCategory } from "../lib/categories";
 import { reasonLabel } from "../lib/reason";
 
@@ -65,7 +60,9 @@ export default function StatisticsClient() {
   }, [category, startDate, endDate, areaEnabled, lat, lon, radius]);
 
   function handleLocateArea() {
-    if (!navigator.geolocation) return;
+    if (!navigator.geolocation)
+      return;
+
     navigator.geolocation.getCurrentPosition((pos) => {
       setLat(String(pos.coords.latitude));
       setLon(String(pos.coords.longitude));
@@ -77,10 +74,10 @@ export default function StatisticsClient() {
 
   const catalogPerCategory = useMemo(() => {
     const counts: Record<string, number> = {};
-    for (const p of visible) counts[p.category] = (counts[p.category] ?? 0) + 1;
-    return toBars(
-      Object.entries(counts).map(([category, count]) => ({ category, count }))
-    );
+    for (const p of visible)
+      counts[p.category] = (counts[p.category] ?? 0) + 1;
+
+    return toBars(Object.entries(counts).map(([category, count]) => ({ category, count })));
   }, [visible]);
 
   const usagePerCategory = useMemo(
@@ -106,10 +103,6 @@ export default function StatisticsClient() {
   return (
     <div className="h-full w-full overflow-y-auto p-6">
       <h1 className="mb-1 text-2xl font-bold text-zinc-900">Statistiche</h1>
-      <p className="mb-5 text-sm text-zinc-500">
-        Utilizzo reale del sistema (da <code>GET /events/stats</code>) e composizione
-        del catalogo PoI (da <code>GET /poi/getall</code>).
-      </p>
 
       <div className="mb-5 flex flex-wrap items-end gap-3 rounded-lg border border-zinc-200 bg-zinc-50 p-4">
         <div className="flex flex-col gap-1">

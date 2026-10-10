@@ -9,20 +9,11 @@ function RecenterOnLocation({ location }: { location: [number, number] }) {
   const map = useMap();
   useEffect(() => {
     map.flyTo(location, map.getZoom());
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location[0], location[1]]);
   return null;
 }
 
-export default function PrivacyMap({
-  trueLocation,
-  perturbedLocation,
-  radius,
-}: {
-  trueLocation: [number, number];
-  perturbedLocation: [number, number];
-  radius: number;
-}) {
+export default function PrivacyMap({ trueLocation, perturbedLocation, radius}: { trueLocation: [number, number]; perturbedLocation: [number, number]; radius: number}) {
   return (
     <MapContainer
       center={trueLocation}

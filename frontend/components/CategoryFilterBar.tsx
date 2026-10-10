@@ -2,13 +2,7 @@
 
 import { CATEGORIES, type CategoryKey } from "../lib/categories";
 
-export default function CategoryFilterBar({
-  selected,
-  onSelect,
-}: {
-  selected: CategoryKey;
-  onSelect: (key: CategoryKey) => void;
-}) {
+export default function CategoryFilterBar({ selected, onSelect}: { selected: CategoryKey; onSelect: (key: CategoryKey) => void}) {
   return (
     <div className="pointer-events-auto flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
       {CATEGORIES.map((cat) => {

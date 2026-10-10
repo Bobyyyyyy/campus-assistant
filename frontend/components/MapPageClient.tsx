@@ -23,6 +23,7 @@ const CampusMap = dynamic(() => import("./CampusMap"), {
 });
 
 const BOLOGNA_CENTER: [number, number] = [44.4949, 11.3426];
+
 const RADIUS_PRESETS = [
   { label: "250 m", value: 250 },
   { label: "500 m", value: 500 },
@@ -54,20 +55,26 @@ export default function MapPageClient() {
   const filtered = useMemo(() => {
     return pois.filter((p) => {
       const matchesCategory = selectedCategory === "all" || p.category === selectedCategory;
+
       const matchesSearch =
         search.trim().length === 0 ||
         p.name.toLowerCase().includes(search.trim().toLowerCase());
+
       const matchesOpenNow = !openNowOnly || isOpenNow(p.hours);
+
       const matchesNearby =
         !nearbyOnly ||
         haversineMeters(nearbyCenter[0], nearbyCenter[1], Number(p.lat), Number(p.lon)) <=
-          nearbyRadius;
+        nearbyRadius;
+
       return matchesCategory && matchesSearch && matchesOpenNow && matchesNearby;
     });
   }, [pois, selectedCategory, search, openNowOnly, nearbyOnly, nearbyRadius, nearbyCenter]);
 
   function handleLocate() {
-    if (!navigator.geolocation) return;
+    if (!navigator.geolocation) 
+      return;
+    
     navigator.geolocation.getCurrentPosition(
       (pos) => setUserLocation([pos.coords.latitude, pos.coords.longitude]),
       (err) => console.error("Geolocation error:", err)
@@ -82,8 +89,6 @@ export default function MapPageClient() {
 
   function handleSelectPoi(poi: POI) {
     setSelectedPoiId(poi.id);
-    // Use the POI's own location: it's always known, unlike the user's GPS
-    // position, and it's what actually matters for "which places get picked".
     logEvent({
       eventType: "poi_selected",
       poiId: poi.id,
@@ -107,8 +112,6 @@ export default function MapPageClient() {
         router.push(`/suggerimenti?lat=${pos.coords.latitude}&lon=${pos.coords.longitude}`);
       },
       () => {
-        // Denied or unavailable: the Bologna default inside /suggerimenti
-        // is a fallback, not the primary behaviour.
         router.push("/suggerimenti");
       }
     );

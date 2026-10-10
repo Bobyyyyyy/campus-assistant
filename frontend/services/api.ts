@@ -34,13 +34,19 @@ export type NearbyPOI = POI & {
 
 export async function getAllPOIs(): Promise<POI[]> {
   const res = await fetch(`${API_BASE}/poi/getall`);
-  if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+
+  if (!res.ok) 
+    throw new Error(`Request failed: ${res.status}`);
+
   return res.json();
 }
 
 export async function getPOI(id: number | string): Promise<POIDetail> {
   const res = await fetch(`${API_BASE}/poi/${id}`);
-  if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+
+  if (!res.ok) 
+    throw new Error(`Request failed: ${res.status}`);
+
   return res.json();
 }
 
@@ -68,89 +74,108 @@ export async function createPOI(input: POIInput): Promise<{ id: number }> {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
   });
-  if (!res.ok) throw new Error(await readErrorMessage(res, `Request failed: ${res.status}`));
+
+  if (!res.ok) 
+    throw new Error(await readErrorMessage(res, `Request failed: ${res.status}`));
+
   return res.json();
 }
 
-export async function updatePOI(
-  id: number,
-  input: Partial<POIInput>
-): Promise<{ id: number }> {
+export async function updatePOI( id: number, input: Partial<POIInput>): Promise<{ id: number }> {
   const res = await fetch(`${API_BASE}/poi/${id}`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
   });
-  if (!res.ok) throw new Error(await readErrorMessage(res, `Request failed: ${res.status}`));
+
+  if (!res.ok) 
+    throw new Error(await readErrorMessage(res, `Request failed: ${res.status}`));
+  
   return res.json();
 }
 
 export async function deletePOI(id: number): Promise<void> {
   const res = await fetch(`${API_BASE}/poi/${id}`, { method: "DELETE" });
-  if (!res.ok) throw new Error(await readErrorMessage(res, `Request failed: ${res.status}`));
+  
+  if (!res.ok) 
+    throw new Error(await readErrorMessage(res, `Request failed: ${res.status}`));
 }
 
 export async function getPOIsByCategory(category: string): Promise<POI[]> {
   const res = await fetch(`${API_BASE}/poi/by-category?category=${encodeURIComponent(category)}`);
-  if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+  
+  if (!res.ok) 
+    throw new Error(`Request failed: ${res.status}`);
+  
   return res.json();
 }
 
 export async function getPOIsByName(name: string): Promise<POI[]> {
   const res = await fetch(`${API_BASE}/poi/by-name?name=${encodeURIComponent(name)}`);
-  if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+  
+  if (!res.ok) 
+    throw new Error(`Request failed: ${res.status}`);
+  
   return res.json();
 }
 
 export async function getPOIsByAddress(address: string): Promise<POI[]> {
   const res = await fetch(`${API_BASE}/poi/by-address?address=${encodeURIComponent(address)}`);
-  if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+  
+  if (!res.ok) 
+    throw new Error(`Request failed: ${res.status}`);
+  
   return res.json();
 }
 
-export async function getNearby(
-  lat: number,
-  lon: number,
-  preferredCategory: string | null
-): Promise<NearbyPOI[]> {
+export async function getNearby( lat: number, lon: number, preferredCategory: string | null ): Promise<NearbyPOI[]> {
   let url = `${API_BASE}/poi/nearby?lat=${lat}&lon=${lon}&radius=1000`;
-  if (preferredCategory) url += `&preferred_category=${preferredCategory}`;
+  
+  if (preferredCategory) 
+    url += `&preferred_category=${preferredCategory}`;
+  
   const res = await fetch(url);
-  if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+  
+  if (!res.ok) 
+    throw new Error(`Request failed: ${res.status}`);
+  
   return res.json();
 }
 
 export type UserProfile = { id: string; name: string; preferred_category: string | null };
 
-export async function createUser(
-  name: string,
-  preferredCategory: string | null = null
-): Promise<UserProfile> {
+export async function createUser( name: string, preferredCategory: string | null = null ): Promise<UserProfile> {
   const res = await fetch(`${API_BASE}/users/`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ name, preferred_category: preferredCategory }),
   });
-  if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+  
+  if (!res.ok) 
+    throw new Error(`Request failed: ${res.status}`);
+  
   return res.json();
 }
 
 export async function getUser(id: string): Promise<UserProfile> {
   const res = await fetch(`${API_BASE}/users/${id}`);
-  if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+  
+  if (!res.ok) 
+    throw new Error(`Request failed: ${res.status}`);
+  
   return res.json();
 }
 
-export async function updateUserPreferredCategory(
-  id: string,
-  preferredCategory: string | null
-): Promise<{ id: string; preferred_category: string | null }> {
+export async function updateUserPreferredCategory( id: string, preferredCategory: string | null ): Promise<{ id: string; preferred_category: string | null }> {
   const res = await fetch(`${API_BASE}/users/${id}`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ preferred_category: preferredCategory }),
   });
-  if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+  
+  if (!res.ok) 
+    throw new Error(`Request failed: ${res.status}`);
+  
   return res.json();
 }
 
@@ -171,7 +196,10 @@ export async function postEvent(event: ContextEvent): Promise<{ id: number }> {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(event),
   });
-  if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+  
+  if (!res.ok) 
+    throw new Error(`Request failed: ${res.status}`);
+  
   return res.json();
 }
 
@@ -204,6 +232,7 @@ export async function getEventStats(filters: StatsFilters = {}): Promise<EventSt
   if (filters.category) params.set("category", filters.category);
   if (filters.startDate) params.set("start_date", filters.startDate);
   if (filters.endDate) params.set("end_date", filters.endDate);
+  
   if (filters.lat != null && filters.lon != null) {
     params.set("lat", String(filters.lat));
     params.set("lon", String(filters.lon));
@@ -211,7 +240,10 @@ export async function getEventStats(filters: StatsFilters = {}): Promise<EventSt
   }
   const query = params.toString();
   const res = await fetch(`${API_BASE}/events/stats${query ? `?${query}` : ""}`);
-  if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+  
+  if (!res.ok) 
+    throw new Error(`Request failed: ${res.status}`);
+ 
   return res.json();
 }
 
@@ -230,9 +262,13 @@ export async function getHeatmapPoints(filters: HeatmapFilters = {}): Promise<He
   if (filters.eventType) params.set("event_type", filters.eventType);
   if (filters.startDate) params.set("start_date", filters.startDate);
   if (filters.endDate) params.set("end_date", filters.endDate);
+ 
   const query = params.toString();
   const res = await fetch(`${API_BASE}/events/heatmap${query ? `?${query}` : ""}`);
-  if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+ 
+  if (!res.ok) 
+    throw new Error(`Request failed: ${res.status}`);
+ 
   return res.json();
 }
 
@@ -253,20 +289,23 @@ export type HistoryEntry = {
 
 export async function getUserHistory(userId: string, limit = 200): Promise<HistoryEntry[]> {
   const res = await fetch(`${API_BASE}/events/user/${userId}?limit=${limit}`);
-  if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+  
+  if (!res.ok) 
+    throw new Error(`Request failed: ${res.status}`);
+  
   return res.json();
 }
 
-export async function setEventFeedback(
-  eventId: number,
-  feedback: Feedback | null
-): Promise<{ id: number; feedback: Feedback | null }> {
+export async function setEventFeedback( eventId: number, feedback: Feedback | null ): Promise<{ id: number; feedback: Feedback | null }> {
   const res = await fetch(`${API_BASE}/events/${eventId}/feedback`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ feedback }),
   });
-  if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+  
+  if (!res.ok) 
+    throw new Error(`Request failed: ${res.status}`);
+  
   return res.json();
 }
 
@@ -294,32 +333,40 @@ export type NextCalendarEvent = CalendarEventEntry & {
   lon: number | null;
 };
 
-export async function createCalendarEvent(
-  userId: string,
-  input: CalendarEventInput
-): Promise<{ id: number }> {
+export async function createCalendarEvent( userId: string, input: CalendarEventInput ): Promise<{ id: number }> {
   const res = await fetch(`${API_BASE}/calendar/`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ user_id: userId, ...input }),
   });
-  if (!res.ok) throw new Error(await readErrorMessage(res, `Request failed: ${res.status}`));
+  
+  if (!res.ok) 
+    throw new Error(await readErrorMessage(res, `Request failed: ${res.status}`));
+  
   return res.json();
 }
 
 export async function getCalendarEvents(userId: string): Promise<CalendarEventEntry[]> {
   const res = await fetch(`${API_BASE}/calendar/user/${userId}`);
-  if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+  
+  if (!res.ok) 
+    throw new Error(`Request failed: ${res.status}`);
+  
   return res.json();
 }
 
 export async function getNextCalendarEvent(userId: string): Promise<NextCalendarEvent | null> {
   const res = await fetch(`${API_BASE}/calendar/user/${userId}/next`);
-  if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+  
+  if (!res.ok) 
+    throw new Error(`Request failed: ${res.status}`);
+  
   return res.json();
 }
 
 export async function deleteCalendarEvent(id: number): Promise<void> {
   const res = await fetch(`${API_BASE}/calendar/${id}`, { method: "DELETE" });
-  if (!res.ok) throw new Error(await readErrorMessage(res, `Request failed: ${res.status}`));
+  
+  if (!res.ok) 
+    throw new Error(await readErrorMessage(res, `Request failed: ${res.status}`));
 }

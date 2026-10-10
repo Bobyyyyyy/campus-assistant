@@ -1,24 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  MdAdd,
-  MdDelete,
-  MdDirections,
-  MdMyLocation,
-  MdNearMe,
-  MdWarning,
-} from "react-icons/md";
-import {
-  createCalendarEvent,
-  deleteCalendarEvent,
-  getCalendarEvents,
-  getNextCalendarEvent,
-  getPOIsByName,
-  type CalendarEventEntry,
-  type NextCalendarEvent,
-  type POI,
-} from "../services/api";
+import { MdAdd, MdDelete, MdDirections, MdMyLocation, MdNearMe, MdWarning} from "react-icons/md";
+import { createCalendarEvent, deleteCalendarEvent, getCalendarEvents, getNextCalendarEvent, getPOIsByName, type CalendarEventEntry, type NextCalendarEvent, type POI,} from "../services/api";
 import { getOrCreateDashboardUserId } from "../lib/session";
 import { haversineMeters } from "../lib/geo";
 import CategoryBadge from "./CategoryBadge";
@@ -42,10 +26,16 @@ function minutesUntil(iso: string): number {
 
 function countdownLabel(iso: string): string {
   const minutes = minutesUntil(iso);
-  if (minutes < 0) return "in corso";
-  if (minutes < 60) return `tra ${minutes} min`;
+
+  if (minutes < 0) 
+    return "in corso";
+
+  if (minutes < 60) 
+    return `tra ${minutes} min`;
+
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
+
   return `tra ${hours}h${rest > 0 ? ` ${rest}m` : ""}`;
 }
 
@@ -92,15 +82,15 @@ export default function CalendarClient() {
   useEffect(() => {
     const trimmed = poiQuery.trim();
     if (trimmed.length === 0) {
-      // Nothing to clear synchronously: the dropdown below only renders
-      // when poiQuery is non-empty, so stale results just stay unused.
       return;
     }
+
     const timeout = setTimeout(() => {
       getPOIsByName(trimmed)
         .then((data) => setPoiResults(data.slice(0, 6)))
         .catch(() => setPoiResults([]));
     }, 250);
+
     return () => clearTimeout(timeout);
   }, [poiQuery]);
 
@@ -117,8 +107,6 @@ export default function CalendarClient() {
       title: title.trim(),
       room: room.trim().length > 0 ? room.trim() : null,
       poi_id: selectedPoi?.id ?? null,
-      // datetime-local has no timezone info; convert from the browser's local
-      // time to an explicit UTC instant so it's stored unambiguously.
       start_time: new Date(startTime).toISOString(),
       end_time: endTime.length > 0 ? new Date(endTime).toISOString() : null,
     })
@@ -136,16 +124,23 @@ export default function CalendarClient() {
   }
 
   function handleDelete(id: number) {
-    if (!userId) return;
-    if (!confirm("Eliminare questo impegno dall'agenda?")) return;
+    if (!userId) 
+      return;
+    
+    if (!confirm("Eliminare questo impegno dall'agenda?")) 
+      return;
+    
     deleteCalendarEvent(id)
       .then(() => refresh(userId))
       .catch((err) => setError(err.message));
   }
 
   function handleCheckDistance() {
-    if (!navigator.geolocation || !nextEvent?.lat || !nextEvent?.lon) return;
+    if (!navigator.geolocation || !nextEvent?.lat || !nextEvent?.lon) 
+      return;
+    
     setLocating(true);
+    
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         setDistance(
@@ -162,12 +157,11 @@ export default function CalendarClient() {
     );
   }
 
-  const mapsUrl =
-    nextEvent?.lat && nextEvent?.lon
+  const mapsUrl = nextEvent?.lat && nextEvent?.lon
       ? `https://www.google.com/maps/dir/?api=1&destination=${nextEvent.lat},${nextEvent.lon}`
       : null;
-  const nearbyUrl =
-    nextEvent?.lat && nextEvent?.lon
+
+  const nearbyUrl = nextEvent?.lat && nextEvent?.lon
       ? `/suggerimenti?lat=${nextEvent.lat}&lon=${nextEvent.lon}`
       : null;
 
@@ -177,11 +171,6 @@ export default function CalendarClient() {
   return (
     <div className="h-full w-full overflow-y-auto p-6">
       <h1 className="mb-1 text-2xl font-bold text-zinc-900">Calendario</h1>
-      <p className="mb-5 max-w-2xl text-sm text-zinc-500">
-        Agenda interna di lezioni/impegni per questa sessione del browser. Collegando un
-        PoI, il prossimo impegno mostra il percorso e i servizi nelle vicinanze.
-      </p>
-
       {error && (
         <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
           Errore: {error}
@@ -209,8 +198,8 @@ export default function CalendarClient() {
               </div>
               <p className="mb-1 text-sm text-zinc-600">
                 {formatDateTime(nextEvent.start_time)}
-                {nextEvent.room && <> · Aula {nextEvent.room}</>}
-                {nextEvent.poi_name && <> · {nextEvent.poi_name}</>}
+                {nextEvent.room && <> - Aula {nextEvent.room}</>}
+                {nextEvent.poi_name && <> - {nextEvent.poi_name}</>}
               </p>
 
               {isSoon && isFar && (
@@ -269,7 +258,7 @@ export default function CalendarClient() {
         </h2>
         <form onSubmit={handleSubmit} className="flex flex-wrap items-end gap-3">
           <div className="flex flex-col gap-1">
-            <label className="text-xs font-semibold text-zinc-500">Titolo</label>
+            <label className="text-xs font-semibold text-zinc-500">Titolo *</label>
             <input
               type="text"
               value={title}
@@ -279,7 +268,7 @@ export default function CalendarClient() {
             />
           </div>
           <div className="flex flex-col gap-1">
-            <label className="text-xs font-semibold text-zinc-500">Aula</label>
+            <label className="text-xs font-semibold text-zinc-500">Aula *</label>
             <input
               type="text"
               value={room}
@@ -289,7 +278,7 @@ export default function CalendarClient() {
           </div>
 
           <div className="relative flex flex-col gap-1">
-            <label className="text-xs font-semibold text-zinc-500">PoI collegato</label>
+            <label className="text-xs font-semibold text-zinc-500">PoI collegato *</label>
             {selectedPoi ? (
               <div className="flex h-10 w-48 items-center justify-between rounded-lg border border-[#0077cc] bg-[#0077cc]/5 px-3 text-sm">
                 <span className="truncate text-zinc-800">{selectedPoi.name}</span>
@@ -334,7 +323,7 @@ export default function CalendarClient() {
           </div>
 
           <div className="flex flex-col gap-1">
-            <label className="text-xs font-semibold text-zinc-500">Inizio</label>
+            <label className="text-xs font-semibold text-zinc-500">Inizio *</label>
             <input
               type="datetime-local"
               value={startTime}
@@ -343,7 +332,7 @@ export default function CalendarClient() {
             />
           </div>
           <div className="flex flex-col gap-1">
-            <label className="text-xs font-semibold text-zinc-500">Fine (opz.)</label>
+            <label className="text-xs font-semibold text-zinc-500">Fine</label>
             <input
               type="datetime-local"
               value={endTime}
@@ -368,7 +357,7 @@ export default function CalendarClient() {
         <table className="w-full text-left text-sm">
           <thead className="bg-zinc-50 text-xs uppercase tracking-wide text-zinc-500">
             <tr>
-              <th className="px-4 py-3 font-semibold">Quando</th>
+              <th className="px-4 py-3 font-semibold">Data</th>
               <th className="px-4 py-3 font-semibold">Titolo</th>
               <th className="px-4 py-3 font-semibold">Aula</th>
               <th className="px-4 py-3 font-semibold">PoI</th>
