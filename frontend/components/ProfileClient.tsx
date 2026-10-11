@@ -9,6 +9,10 @@ import HistoryClient from "./HistoryClient";
 
 const PREFERRABLE_CATEGORIES = CATEGORIES.filter((c) => c.key !== "all");
 
+/**
+ * Profile page: shows the user and lets them choose the preferred category, which influences the ranking of the suggestions.
+ * @returns the page content
+ */
 export default function ProfileClient() {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -24,6 +28,10 @@ export default function ProfileClient() {
       .finally(() => setLoading(false));
   }, []);
 
+  /**
+   * Saves the preferred category locally and on the backend and shows the confirmation.
+   * @param value selected category, empty string for "Nessuna"
+   */  
   function handleChangeCategory(value: string) {
     if (!profile) return;
     const category = value || null;

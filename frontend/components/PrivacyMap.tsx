@@ -5,6 +5,11 @@ import { MapContainer, TileLayer, Marker, Circle, useMap } from "react-leaflet";
 import { useEffect } from "react";
 import { userLocationIcon, perturbedLocationIcon } from "../lib/markerIcon";
 
+/**
+ * Moves the map to the real position whenever it changes. Must be rendered inside a MapContainer.
+ * @param props.location [lat, lon] of the real position
+ * @returns nothing (side effect only)
+ */
 function RecenterOnLocation({ location }: { location: [number, number] }) {
   const map = useMap();
   useEffect(() => {
@@ -13,6 +18,14 @@ function RecenterOnLocation({ location }: { location: [number, number] }) {
   return null;
 }
 
+/**
+ * Map with the real position, the perturbed position and the circle of the perturbation radius.
+ * Loaded with next/dynamic (ssr: false) because Leaflet needs the browser.
+ * @param props.trueLocation [lat, lon] of the real position
+ * @param props.perturbedLocation [lat, lon] after the perturbation
+ * @param props.radius perturbation radius in meters; the circle is drawn only if greater than 0
+ * @returns the map
+ */
 export default function PrivacyMap({ trueLocation, perturbedLocation, radius}: { trueLocation: [number, number]; perturbedLocation: [number, number]; radius: number}) {
   return (
     <MapContainer

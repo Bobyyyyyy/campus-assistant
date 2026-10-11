@@ -5,6 +5,10 @@ const STORAGE_KEY = "campusAssistantDashboardUserId";
 let cachedUserId: string | null = null;
 let pendingUserId: Promise<string> | null = null;
 
+/**
+ * Creates a new "Dashboard Web" user on the backend and stores its id in localStorage.
+ * @returns the id of the new user
+ */
 async function createFreshDashboardUser(): Promise<string> {
   const user = await createUser("Dashboard Web");
   try {
@@ -14,6 +18,11 @@ async function createFreshDashboardUser(): Promise<string> {
   return user.id;
 }
 
+/**
+ * Returns the id of the dashboard user. Reuses the cached or stored id after checking that it still exists
+ * on the backend, otherwise creates a new user. Concurrent calls share the same request.
+ * @returns the user id
+ */
 export async function getOrCreateDashboardUserId(): Promise<string> {
   if (cachedUserId) return cachedUserId;
   if (pendingUserId) return pendingUserId;
@@ -50,6 +59,12 @@ type LogEventInput = {
   lon?: number | null;
 };
 
+/**
+ * Sends an event to the backend on behalf of a user.
+ * @param userId identifier of the user
+ * @param input event data to save in the db
+ * @returns http response
+ */
 function postEventAs(userId: string, input: LogEventInput) {
   return postEvent({
     user_id: userId,
@@ -61,6 +76,11 @@ function postEventAs(userId: string, input: LogEventInput) {
   });
 }
 
+/**
+ * Logs an event without blocking the UI
+ * If the user no longer exists (404) a new one is created and the request is retried once.
+ * @param input event data to save in the db
+ */
 export function logEvent(input: LogEventInput): void {
   getOrCreateDashboardUserId()
     .then((userId) =>

@@ -20,6 +20,11 @@ const PrivacyMap = dynamic(() => import("./PrivacyMap"), {
   ),
 });
 
+/**
+ * Location privacy page: the user picks the perturbation radius and sees the real and perturbed position on a map,
+ * the applied displacement and the comparison between the top 5 suggestions of the two positions.
+ * @returns the page content
+ */
 export default function PrivacyClient() {
   const [lat, setLat] = useState(BOLOGNA_CENTER.lat);
   const [lon, setLon] = useState(BOLOGNA_CENTER.lon);
@@ -51,6 +56,9 @@ export default function PrivacyClient() {
     return () => clearTimeout(timeout);
   }, [lat, lon, radius, rerollKey]);
 
+  /**
+   * Uses the position from the browser as the real position.
+   */  
   function handleLocate() {
     if (!navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition(

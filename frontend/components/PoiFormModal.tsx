@@ -7,6 +7,13 @@ import { CATEGORIES } from "../lib/categories";
 
 const EDITABLE_CATEGORIES = CATEGORIES.filter((c) => c.key !== "all");
 
+/**
+ * Modal form to create or edit a POI (name, category, address, coordinates, hidden). Opening hours are not editable here.
+ * @param props.poi POI to edit, or null to create a new one
+ * @param props.onClose called when the form is cancelled or closed
+ * @param props.onSaved called after a successful save, so the parent can reload
+ * @returns the modal
+ */
 export default function PoiFormModal({ poi, onClose, onSaved}: { poi: POI | null; onClose: () => void; onSaved: () => void}) {
   const isEdit = poi !== null;
   const [name, setName] = useState(poi?.name ?? "");
@@ -18,6 +25,10 @@ export default function PoiFormModal({ poi, onClose, onSaved}: { poi: POI | null
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  /**
+   * Validates name and coordinates, then creates or updates the POI.
+   * @param e submit event, used to prevent the page reload
+   */  
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const latNum = Number(lat);

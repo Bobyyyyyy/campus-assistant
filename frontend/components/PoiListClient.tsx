@@ -16,6 +16,11 @@ import CategoryBadge from "./CategoryBadge";
 import PoiDetailPanel from "./PoiDetailPanel";
 import PoiFormModal from "./PoiFormModal";
 
+/**
+ * Table of POIs with search by name, category filter and CRUD (create, edit, delete).
+ * Requests are debounced by 250 ms and use the endpoint matching the active filter.
+ * @returns the page content
+ */
 export default function PoiListClient() {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState<CategoryKey>("all");
@@ -62,6 +67,10 @@ export default function PoiListClient() {
     };
   }, [search, category, refreshKey]);
 
+  /**
+   * Asks for confirmation, deletes a POI and reloads the list; shows the error if the deletion fails.
+   * @param poi the POI to delete
+   */  
   function handleDelete(poi: POI) {
     if (!confirm(`Eliminare "${poi.name}"? L'operazione non è reversibile.`)) return;
     setDeleteError(null);

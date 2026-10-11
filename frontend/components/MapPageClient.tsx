@@ -31,6 +31,11 @@ const RADIUS_PRESETS = [
   { label: "2 km", value: 2000 },
 ];
 
+/**
+ * Map page: loads the visible POIs and filters them by category, name, "open now" and proximity (selectable radius).
+ * Manages the position of the user and the detail panel.
+ * @returns the page content
+ */
 export default function MapPageClient() {
   const router = useRouter();
   const [pois, setPois] = useState<POI[]>([]);
@@ -71,22 +76,32 @@ export default function MapPageClient() {
     });
   }, [pois, selectedCategory, search, openNowOnly, nearbyOnly, nearbyRadius, nearbyCenter]);
 
+  /**
+   * Asks the browser for the position of the user and stores it.
+   */
   function handleLocate() {
-    if (!navigator.geolocation) 
+    if (!navigator.geolocation)
       return;
-    
+
     navigator.geolocation.getCurrentPosition(
       (pos) => setUserLocation([pos.coords.latitude, pos.coords.longitude]),
       (err) => console.error("Geolocation error:", err)
     );
   }
 
+  /**
+   * Turns the "Nelle vicinanze" filter on or off, asking for the position if it is not known yet.
+   */
   function handleToggleNearby() {
     const next = !nearbyOnly;
     setNearbyOnly(next);
     if (next && !userLocation) handleLocate();
   }
 
+  /**
+   * Opens the detail panel of a POI and logs a poi_selected event at the POI location.
+   * @param poi the selected POI
+   */  
   function handleSelectPoi(poi: POI) {
     setSelectedPoiId(poi.id);
     logEvent({
@@ -97,6 +112,9 @@ export default function MapPageClient() {
     });
   }
 
+  /**
+   * Navigates to /suggerimenti with the position of the user, or without coordinates if it is not available.
+   */  
   function handleNearbySuggestions() {
     if (userLocation) {
       router.push(`/suggerimenti?lat=${userLocation[0]}&lon=${userLocation[1]}`);

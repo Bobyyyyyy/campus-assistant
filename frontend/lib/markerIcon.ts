@@ -5,6 +5,11 @@ import { iconForCategory, colorForCategory } from "./categories";
 
 const cache = new Map<string, L.DivIcon>();
 
+/**
+ * Builds the round map marker of a category (icon and color of the category). Icons are cached per category.
+ * @param category category key
+ * @returns the Leaflet icon
+ */
 export function poiMarkerIcon(category: string): L.DivIcon {
   const cached = cache.get(category);
   if (cached) return cached;
@@ -36,6 +41,10 @@ export function poiMarkerIcon(category: string): L.DivIcon {
   return icon;
 }
 
+/**
+ * Builds the blue dot that marks the real position of the user.
+ * @returns the Leaflet icon
+ */
 export function userLocationIcon(): L.DivIcon {
   return L.divIcon({
     className: "campus-user-marker",
@@ -52,6 +61,10 @@ export function userLocationIcon(): L.DivIcon {
   });
 }
 
+/**
+ * Builds the orange dot that marks the perturbed position.
+ * @returns the Leaflet icon
+ */
 export function perturbedLocationIcon(): L.DivIcon {
   return L.divIcon({
     className: "campus-perturbed-marker",

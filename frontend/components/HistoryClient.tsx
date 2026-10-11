@@ -8,6 +8,11 @@ import { eventTypeLabel } from "../lib/eventLabels";
 import { reasonLabel } from "../lib/reason";
 import CategoryBadge from "./CategoryBadge";
 
+/**
+ * Formats an ISO date in Italian format (dd/mm/yyyy, hh:mm).
+ * @param iso date as ISO string
+ * @returns the formatted date
+ */
 function formatTimestamp(iso: string): string {
   const d = new Date(iso);
   return d.toLocaleString("it-IT", {
@@ -19,6 +24,10 @@ function formatTimestamp(iso: string): string {
   });
 }
 
+/**
+ * Table of the event history of the user (type, POI, reason, feedback), embedded in the profile page.
+ * @returns the history table
+ */
 export default function HistoryClient() {
   const [userId, setUserId] = useState<string | null>(null);
   const [entries, setEntries] = useState<HistoryEntry[]>([]);
@@ -36,6 +45,12 @@ export default function HistoryClient() {
       .finally(() => setLoading(false));
   }, []);
 
+  /**
+   * Saves the feedback on a suggestion: updates the UI immediately and restores the previous value if saving fails.
+   * Choosing the same feedback again removes it.
+   * @param entry history row being rated
+   * @param value feedback chosen by the user
+   */  
   function handleFeedback(entry: HistoryEntry, value: Feedback) {
     const next = entry.feedback === value ? null : value;
 

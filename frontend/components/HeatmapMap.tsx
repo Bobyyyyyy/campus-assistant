@@ -7,6 +7,12 @@ import type { HeatmapPoint } from "../services/api";
 
 const BOLOGNA_CENTER: [number, number] = [44.4949, 11.3426];
 
+/**
+ * Leaflet map centered on Bologna that draws the heatmap of the given points.
+ * Loaded with next/dynamic (ssr: false) because Leaflet needs the browser.
+ * @param props.points geolocated events, each drawn with weight 1
+ * @returns the map
+ */
 export default function HeatmapMap({ points }: { points: HeatmapPoint[] }) {
   return (
     <MapContainer

@@ -10,6 +10,11 @@ import CategoryBadge from "./CategoryBadge";
 const NEAR_START_MINUTES = 20;
 const FAR_DISTANCE_M = 300;
 
+/**
+ * Formats date and time in Italian (weekday, day, month, hour, minutes).
+ * @param iso date as ISO string
+ * @returns the formatted date
+ */
 function formatDateTime(iso: string): string {
   return new Date(iso).toLocaleString("it-IT", {
     weekday: "short",
@@ -20,10 +25,20 @@ function formatDateTime(iso: string): string {
   });
 }
 
+/**
+ * Computes the minutes left before a date.
+ * @param iso date as ISO string
+ * @returns minutes left, negative if the date is in the past
+ */
 function minutesUntil(iso: string): number {
   return Math.round((new Date(iso).getTime() - Date.now()) / 60000);
 }
 
+/**
+ * Builds the countdown text: "in corso", "tra N min" or "tra Nh Mm".
+ * @param iso start of the event as ISO string
+ * @returns the countdown text
+ */
 function countdownLabel(iso: string): string {
   const minutes = minutesUntil(iso);
 
@@ -39,6 +54,11 @@ function countdownLabel(iso: string): string {
   return `tra ${hours}h${rest > 0 ? ` ${rest}m` : ""}`;
 }
 
+/**
+ * Internal agenda: next event with countdown, links for directions and nearby services, warning when the user is
+ * more than 300 m from the room and the event starts within 20 minutes, entry form and table of events.
+ * @returns the page content
+ */
 export default function CalendarClient() {
   const [userId, setUserId] = useState<string | null>(null);
   const [nextEvent, setNextEvent] = useState<NextCalendarEvent | null>(null);
@@ -59,6 +79,10 @@ export default function CalendarClient() {
   const [distance, setDistance] = useState<number | null>(null);
   const [locating, setLocating] = useState(false);
 
+  /**
+   * Reloads the next event and the list of events, and resets the computed distance.
+   * @param id identifier of the user
+   */  
   function refresh(id: string) {
     Promise.all([getNextCalendarEvent(id), getCalendarEvents(id)])
       .then(([next, list]) => {
@@ -94,6 +118,10 @@ export default function CalendarClient() {
     return () => clearTimeout(timeout);
   }, [poiQuery]);
 
+  /**
+   * Validates title and start time, creates the event and clears the form.
+   * @param e submit event, used to prevent the page reload
+   */  
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!userId) return;
@@ -123,6 +151,10 @@ export default function CalendarClient() {
       .finally(() => setSaving(false));
   }
 
+  /**
+   * Asks for confirmation and deletes an agenda event.
+   * @param id identifier of the agenda event
+   */  
   function handleDelete(id: number) {
     if (!userId) 
       return;
@@ -135,6 +167,9 @@ export default function CalendarClient() {
       .catch((err) => setError(err.message));
   }
 
+  /**
+   * Reads the position from the browser and computes the distance from the POI of the next event.
+   */  
   function handleCheckDistance() {
     if (!navigator.geolocation || !nextEvent?.lat || !nextEvent?.lon) 
       return;

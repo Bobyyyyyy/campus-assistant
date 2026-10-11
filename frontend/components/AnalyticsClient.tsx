@@ -34,6 +34,11 @@ const HeatmapMap = dynamic(() => import("./HeatmapMap"), {
   ),
 });
 
+/**
+ * Spatial analytics page: heatmap of the geolocated events (filters: category, event type, dates)
+ * and list of the most frequent areas (cells of about 100 m, top 8).
+ * @returns the page content
+ */
 export default function AnalyticsClient() {
   const [category, setCategory] = useState("");
   const [eventType, setEventType] = useState<EventType | "">("suggestion_shown");

@@ -1,11 +1,15 @@
 const METERS_PER_DEGREE_LAT = 111320;
 
-export function perturbCoordinate(
-  lat: number,
-  lon: number,
-  radiusMeters: number
-): { lat: number; lon: number } {
-  if (radiusMeters <= 0) return { lat, lon };
+/**
+ * Location perturbation: moves a point by a random offset uniformly distributed over the disk of the given radius.
+ * @param lat real latitude
+ * @param lon real longitude
+ * @param radiusMeters maximum displacement in meters; 0 or less returns the point unchanged
+ * @returns the perturbed position
+ */
+export function perturbCoordinate(lat: number, lon: number, radiusMeters: number): { lat: number; lon: number } {
+  if (radiusMeters <= 0)
+    return { lat, lon };
 
   const angle = Math.random() * 2 * Math.PI;
   const distance = Math.sqrt(Math.random()) * radiusMeters;

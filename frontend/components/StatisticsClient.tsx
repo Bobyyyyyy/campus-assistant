@@ -16,6 +16,11 @@ const CATEGORY_LABELS: Record<string, string> = {
 const PREFERRABLE_CATEGORIES = CATEGORIES.filter((c) => c.key !== "all");
 const BOLOGNA_CENTER = { lat: "44.4949", lon: "11.3426" };
 
+/**
+ * Aggregate statistics with filters on category, date range and area (center and radius): counters, charts by category,
+ * most viewed POIs, suggestion reasons, trend over time and composition of the catalog. Filters are debounced by 250 ms.
+ * @returns the page content
+ */
 export default function StatisticsClient() {
   const [pois, setPois] = useState<POI[]>([]);
   const [loadingCatalog, setLoadingCatalog] = useState(true);
@@ -59,6 +64,9 @@ export default function StatisticsClient() {
     return () => clearTimeout(timeout);
   }, [category, startDate, endDate, areaEnabled, lat, lon, radius]);
 
+  /**
+   * Sets the center of the area filter from the browser position and enables the filter.
+   */
   function handleLocateArea() {
     if (!navigator.geolocation)
       return;
@@ -285,6 +293,11 @@ export default function StatisticsClient() {
   );
 }
 
+/**
+ * Sorts items by count and computes each width as a percentage of the maximum.
+ * @param items categories with their counts
+ * @returns bars with key, count and pct (0-100)
+ */
 function toBars(items: { category: string; count: number }[]) {
   const max = Math.max(1, ...items.map((i) => i.count));
   return [...items]
@@ -292,15 +305,14 @@ function toBars(items: { category: string; count: number }[]) {
     .map((i) => ({ key: i.category, count: i.count, pct: (i.count / max) * 100 }));
 }
 
-function Panel({
-  title,
-  loading,
-  children,
-}: {
-  title: string;
-  loading: boolean;
-  children: React.ReactNode;
-}) {
+/**
+ * Box with a title that shows "Caricamento..." instead of the content while loading.
+ * @param props.title title of the box
+ * @param props.loading true while the data is loading
+ * @param props.children content of the box
+ * @returns the box
+ */
+function Panel({ title, loading, children }: { title: string; loading: boolean; children: React.ReactNode }) {
   return (
     <div className="rounded-lg border border-zinc-200 p-5">
       <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-zinc-500">
@@ -315,21 +327,23 @@ function Panel({
   );
 }
 
+/**
+ * Message shown when no data matches the active filters.
+ * @returns the message
+ */
 function EmptyNote() {
   return <p className="text-sm text-zinc-400">Nessun dato disponibile per i filtri selezionati.</p>;
 }
 
-function BarRow({
-  label,
-  count,
-  pct,
-  color,
-}: {
-  label: string;
-  count: number;
-  pct: number;
-  color: string;
-}) {
+/**
+ * Row of a bar chart: label, count and a bar proportional to the value.
+ * @param props.label text of the row
+ * @param props.count value shown on the right
+ * @param props.pct width of the bar, from 0 to 100
+ * @param props.color color of the bar
+ * @returns the row
+ */
+function BarRow({ label, count, pct, color }: { label: string; count: number; pct: number; color: string }) {
   return (
     <div>
       <div className="mb-1 flex items-center justify-between gap-3 text-sm">
@@ -343,6 +357,12 @@ function BarRow({
   );
 }
 
+/**
+ * Card with a number and its description.
+ * @param props.label description of the number
+ * @param props.value number to show
+ * @returns the card
+ */
 function StatCard({ label, value }: { label: string; value: number }) {
   return (
     <div className="rounded-lg border border-zinc-200 p-4">

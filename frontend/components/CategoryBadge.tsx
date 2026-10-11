@@ -3,6 +3,11 @@ import { MdPlace } from "react-icons/md";
 
 const LABELS: Record<string, string> = { ristorazione: "Ristorazione", fontanella: "Fontanelle", unibo: "UniBo", museo: "Musei" };
 
+/**
+ * Colored label with the icon and the name of a category.
+ * @param props.category category key
+ * @returns the badge
+ */
 export default function CategoryBadge({ category }: { category: string }) {
   const color = colorForCategory(category);
   const Icon = CATEGORY_ICONS[category] ?? MdPlace;

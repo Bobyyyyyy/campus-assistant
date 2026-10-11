@@ -14,6 +14,11 @@ const BOLOGNA_CENTER = { lat: 44.4949, lon: 11.3426 };
 const PREFERRABLE_CATEGORIES = CATEGORIES.filter((c) => c.key !== "all");
 const MAX_LOGGED_SUGGESTIONS = 20;
 
+/**
+ * Suggestions page: the user sets a position and a preferred category, queries /poi/nearby and
+ * sees distance, open/closed status and reason of every result. "lat" and "lon" in the URL pre-fill the position.
+ * @returns the page content
+ */
 export default function SuggestionsClient() {
   const searchParams = useSearchParams();
   const initialLat = searchParams.get("lat");
@@ -27,6 +32,11 @@ export default function SuggestionsClient() {
   const [error, setError] = useState<string | null>(null);
   const [selectedPoiId, setSelectedPoiId] = useState<number | null>(null);
 
+  /**
+   * Runs the search and logs a suggestion_shown event for the first 20 results.
+   * @param categoryOverride category to use instead of the one in the state (avoids stale state)
+   * @param coordsOverride coordinates to use instead of the ones in the form (avoids stale state)
+   */  
   function runSearch(categoryOverride?: string, coordsOverride?: { lat: number; lon: number }) {
     const category = categoryOverride !== undefined ? categoryOverride : preferredCategory;
     const latNum = coordsOverride ? coordsOverride.lat : Number(lat);
@@ -54,6 +64,10 @@ export default function SuggestionsClient() {
       .finally(() => setLoading(false));
   }
 
+  /**
+   * Opens the detail panel of a POI and logs a poi_selected event at the POI location.
+   * @param poi the selected result
+   */  
   function handleSelectPoi(poi: NearbyPOI) {
     setSelectedPoiId(poi.id);
     logEvent({
@@ -82,6 +96,9 @@ export default function SuggestionsClient() {
       .catch(() => runSearch());
   }, []);
 
+  /**
+   * Gets the position from the browser and searches right away with those coordinates.
+   */  
   function handleLocate() {
     if (!navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition(

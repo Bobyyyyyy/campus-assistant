@@ -2,7 +2,13 @@
 
 import { CATEGORIES, type CategoryKey } from "../lib/categories";
 
-export default function CategoryFilterBar({ selected, onSelect}: { selected: CategoryKey; onSelect: (key: CategoryKey) => void}) {
+/**
+ * Bar of category chips: highlights the selected category and notifies the parent when another one is chosen.
+ * @param props.selected key of the active category
+ * @param props.onSelect called with the key of the clicked category
+ * @returns the filter bar
+ */
+export default function CategoryFilterBar({ selected, onSelect }: { selected: CategoryKey; onSelect: (key: CategoryKey) => void }) {
   return (
     <div className="pointer-events-auto flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
       {CATEGORIES.map((cat) => {

@@ -13,6 +13,12 @@ const geistMono = Geist_Mono({
 });
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
+
+/* 
+ * Loads the Geist fonts, sets `lang="it"`, and places the `NavBar` 
+ * at the top with the page content filling the remaining height.
+ */
+
   return (
     <html
       lang="it"
