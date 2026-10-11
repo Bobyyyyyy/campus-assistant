@@ -24,36 +24,19 @@ for University Students}
 
 \author{\IEEEauthorblockN{Alessandro Tomaiuolo}
 \IEEEauthorblockA{\textit{DISI} \\
-\textit{\todo{University of Bologna}}\\
+\textit{University of Bologna}\\
 Bologna \\
-\todo{email address}}
+alessandro.tomaiuol2@studio.unibo.it}
 \and
-\IEEEauthorblockN{2\textsuperscript{nd} \todo{Given Name Surname}}
-\IEEEauthorblockA{\textit{\todo{dept. name of organization}} \\
-\textit{\todo{name of organization}}\\
-\todo{City, Country} \\
-\todo{email address}}
+\IEEEauthorblockN{Gianluca di Giacomo}
+\IEEEauthorblockA{\textit{DISI} \\
+\textit{University of Bologna}\\
+Bologna \\
+gianluca.digiacomo@studio.unibo.it}
 }
 
 \maketitle
 
-\begin{abstract}
-CampusSense is a context-aware platform that suggests university services and points
-of interest to students according to their current context: position, opening hours of the
-services, personal preferences and next appointment. It consists of a mobile app, a
-back-end with a spatial database and a REST API, and a web dashboard, all containerized with Docker.
-Beyond the basic suggestion mechanism, the platform provides geofencing
-with entry and exit notifications that state which rule fired, a history of suggestions
-with user feedback, an agenda, offline support, and a location-privacy mechanism based on
-geo-indistinguishability. We evaluate the privacy mechanism with a Monte Carlo
-simulation on 642 real points of interest, showing how stronger protection degrades the
-quality of the suggestions.
-\end{abstract}
-
-\begin{IEEEkeywords}
-context-aware computing, location-based services, geofencing, location privacy,
-geo-indistinguishability, spatial database, mobile computing
-\end{IEEEkeywords}
 
 \section{Introduction}
 A student moving around a university campus constantly needs information that depends on
@@ -161,6 +144,33 @@ and the dashboard, which start with a single command. The back-end waits for the
 database before starting.
 
 \section{Project's Implementation}\label{sec:impl}
+Fig.~\ref{fig:mobile} shows the main screens of the mobile app and Fig.~\ref{fig:dash}
+those of the web dashboard; the following subsections describe how they work.
+
+\begin{figure*}[t]
+\centering
+\begin{minipage}[t]{0.185\textwidth}\centering
+\includegraphics[width=\linewidth]{images/screenshots_app/mobile1.jpeg}\\[1pt]{\small (a)}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.185\textwidth}\centering
+\includegraphics[width=\linewidth]{images/screenshots_app/mobile2.jpeg}\\[1pt]{\small (b)}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.185\textwidth}\centering
+\includegraphics[width=\linewidth]{images/screenshots_app/mobile3.jpeg}\\[1pt]{\small (c)}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.185\textwidth}\centering
+\includegraphics[width=\linewidth]{images/screenshots_app/mobile4.jpeg}\\[1pt]{\small (d)}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.185\textwidth}\centering
+\includegraphics[width=\linewidth]{images/screenshots_app/mobile5.jpeg}\\[1pt]{\small (e)}
+\end{minipage}
+\caption{Screens of the mobile app: (a) map with the PoIs by category and the
+\emph{Open now} filter, (b) nearby services ranked by relevance, with the reason and the
+opening state, (c) agenda, (d) real or simulated position and privacy level, (e) history of
+the suggestions with feedback.}
+\label{fig:mobile}
+\end{figure*}
+
 \subsection{REST API}\label{sec:api}
 The API is implemented with FastAPI, which also publishes the interactive OpenAPI
 documentation. Table~\ref{tab:api} lists the endpoints.
@@ -232,8 +242,22 @@ once it closes, and changing the preferred category in the profile immediately r
 the list. A consequence of giving the preference the highest priority is that a closed
 service of the preferred category is listed before an open service of another category;
 the \texttt{open\_now} field lets the interface show that it is closed.
-\todo{add screenshots of the same query in different contexts: same position at different
-times of the day, or with a different preferred category}
+Fig.~\ref{fig:context} shows the same query issued from the same position with two
+different preferred categories: the preferred services come first, and the others follow
+by distance.
+
+\begin{figure}[t]
+\centering
+\begin{minipage}[t]{0.48\columnwidth}\centering
+\includegraphics[width=\linewidth]{images/screenshots_app/mobile2.jpeg}\\[1pt]{\small (a)}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\columnwidth}\centering
+\includegraphics[width=\linewidth]{images/screenshots_app/mobile6.jpeg}\\[1pt]{\small (b)}
+\end{minipage}
+\caption{Nearby services from the same position with a different preferred category:
+(a) UniBo, (b) Food. Preferred services are marked and listed first.}
+\label{fig:context}
+\end{figure}
 
 \subsection{Contextual Notifications}\label{sec:notif}
 \subsubsection{Notification Center}
@@ -246,7 +270,15 @@ dismissed, and tapping it opens the related screen. Every notification is also s
 \texttt{notification\_sent} event, which makes it appear in the history and in the
 dashboard analytics. When the simulated position is moved by hand, the app forces an
 immediate check, so that entry and exit events can be demonstrated without waiting for the
-timer.
+timer. Fig.~\ref{fig:notif} shows a proximity notification.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth,trim=0 1399 0 0,clip]{images/screenshots_app/mobile8.jpeg}
+\caption{In-app banner of a proximity notification: the rule that generated it
+(nearby open service) and the distance are written in the message.}
+\label{fig:notif}
+\end{figure}
 
 \subsubsection{Notification Rules}
 \textbf{Proximity.} If the user has chosen a preferred category, the nearest open PoI of
@@ -268,7 +300,15 @@ The user defines areas associated with buildings or services. An area is either 
 tapping the map, with an optional link to a PoI. Areas are stored in the back-end and
 cached on the device. Membership is computed on the device: for a circle, by comparing the
 Haversine distance from the center with the radius; for a polygon, with the ray-casting
-point-in-polygon test.
+point-in-polygon test. Fig.~\ref{fig:geofence} shows the creation of a polygonal area.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.55\columnwidth,trim=0 280 0 90,clip]{images/screenshots_app/mobile7.jpeg}
+\caption{Creation of a polygonal geofence: the vertices are added by tapping the map
+and the area can be linked to a PoI.}
+\label{fig:geofence}
+\end{figure}
 
 Entry and exit events are detected by comparing, at each tick, the set of areas that
 contain the user with the set of the previous tick: an area that appears in the set
@@ -290,6 +330,16 @@ Every suggestion shown, PoI opened and notification sent is stored as an event. 
 \emph{history} screen lists them with their reason and lets the user give feedback among
 \emph{useful}, \emph{not useful}, \emph{saved} and \emph{ignored}, for suggestions and
 notifications alike.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.9\textwidth,trim=0 372 0 0,clip]{images/screenshots_app/dashboard1.png}\\[1pt]{\small (a)}\\[6pt]
+\includegraphics[width=0.9\textwidth,trim=0 372 0 0,clip]{images/screenshots_app/dashboard2.png}\\[1pt]{\small (b)}
+\caption{Screens of the web dashboard: (a) aggregate statistics with the reason of the
+suggestions, (b) spatial analytics with the heatmap of the notifications and the most
+frequent areas.}
+\label{fig:dash}
+\end{figure*}
 
 \subsection{Offline Support}\label{sec:offline}
 The list of PoIs and the geofences are cached on the device, together with the time they
@@ -385,7 +435,7 @@ interactive map with the PoIs grouped by category, and presents aggregate statis
 filters on category, area and time interval: most selected PoIs, most requested
 categories, number of suggestions generated, a daily timeline and a heatmap of where
 suggestions are generated. The reason of each suggestion is shown in text.
-\todo{add a screenshot of the dashboard and check the list of features}
+
 
 \section{Results}\label{sec:results}
 We evaluate the effect of the location perturbation on the quality of service (QoS) with a
@@ -442,8 +492,6 @@ change the distance to the true PoI by the full amount.
 \caption{Privacy versus quality-of-service trade-off of the four levels.}
 \label{fig:tradeoff}
 \end{figure}
-
-\todo{add screenshots of the main screens of the app (map, nearby services, agenda, geofences, history)}
 
 \begin{thebibliography}{00}
 \bibitem{dey2001} A. K. Dey, ``Understanding and using context,'' Personal and Ubiquitous Computing, vol. 5, no. 1, pp. 4--7, 2001.

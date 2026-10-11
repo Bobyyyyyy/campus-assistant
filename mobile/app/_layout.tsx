@@ -65,7 +65,6 @@ export default function RootLayout() {
         <Stack.Screen name="location-settings" />
         <Stack.Screen name="geofences" />
         <Stack.Screen name="history" />
-        <Stack.Screen name="privacy-evaluation" />
       </Stack>
 
       {notification && (

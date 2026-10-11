@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import MapView, { Marker, MapPressEvent } from "react-native-maps";
-import { useRouter } from "expo-router";
 import { MaterialIcons } from "@expo/vector-icons";
 import * as Location from "expo-location";
 import {
@@ -47,7 +46,6 @@ const DEFAULT_REGION = {
  * then renders the controls and the preview map.
  */
 export default function LocationSettingsScreen() {
-  const router = useRouter();
   const [mode, setMode] = useState<LocationMode>("real");
   const [simulated, setSimulated] = useState<Coords | null>(null);
   const [privacyLevel, setPrivacyLevelState] = useState<PrivacyLevel>("off");
@@ -188,13 +186,6 @@ export default function LocationSettingsScreen() {
         taken on the device keep using the exact position. The higher the level, the stronger the
         protection but the less accurate the suggestions from the server.
       </Text>
-      <TouchableOpacity
-        style={styles.evalLink}
-        onPress={() => router.push("/privacy-evaluation")}
-      >
-        <MaterialIcons name="insights" size={16} color="#0077cc" />
-        <Text style={styles.evalLinkText}>Evaluate privacy vs QoS impact</Text>
-      </TouchableOpacity>
 
       <View style={styles.privacyRow}>
         {PRIVACY_LEVELS.map((l) => (
@@ -315,10 +306,6 @@ const styles = StyleSheet.create({
   modeButtonText: { fontSize: 14, fontWeight: "600", color: "#333" },
   modeButtonTextActive: { color: "white" },
   sectionTitle: { fontSize: 15, fontWeight: "700", marginBottom: 4, marginTop: 4 },
-  evalLink: {
-    flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 14,
-  },
-  evalLinkText: { color: "#0077cc", fontSize: 13, fontWeight: "600" },
   privacyRow: { flexDirection: "row", gap: 8, marginBottom: 12 },
   privacyChip: {
     flex: 1,
