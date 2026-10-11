@@ -1,11 +1,14 @@
 const EARTH_RADIUS_M = 6371000;
 
-export function haversineMeters(
-  lat1: number,
-  lon1: number,
-  lat2: number,
-  lon2: number
-): number {
+/**
+ * Computes the distance between two coordinates with the Haversine formula (Earth radius 6371 km).
+ * @param lat1 latitude of the first point
+ * @param lon1 longitude of the first point
+ * @param lat2 latitude of the second point
+ * @param lon2 longitude of the second point
+ * @returns distance in meters
+ */
+export function haversineMeters( lat1: number, lon1: number, lat2: number, lon2: number ): number {
   const toRad = (deg: number) => (deg * Math.PI) / 180;
   const dLat = toRad(lat2 - lat1);
   const dLon = toRad(lon2 - lon1);

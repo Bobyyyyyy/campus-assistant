@@ -1,17 +1,15 @@
 const METERS_PER_DEGREE_LAT = 111320;
 
 /**
- * Location perturbation: displaces a point by a random offset, uniformly
- * distributed over the disk of the given radius (not just its edge), which
- * is the standard way to add spatial noise for location privacy.
- * radius <= 0 returns the point unchanged (no privacy protection).
+ * Location perturbation: moves a point by a random offset uniformly distributed over the disk of the given radius.
+ * @param lat real latitude
+ * @param lon real longitude
+ * @param radiusMeters maximum displacement in meters; 0 or less returns the point unchanged
+ * @returns the perturbed position
  */
-export function perturbCoordinate(
-  lat: number,
-  lon: number,
-  radiusMeters: number
-): { lat: number; lon: number } {
-  if (radiusMeters <= 0) return { lat, lon };
+export function perturbCoordinate(lat: number, lon: number, radiusMeters: number): { lat: number; lon: number } {
+  if (radiusMeters <= 0)
+    return { lat, lon };
 
   const angle = Math.random() * 2 * Math.PI;
   const distance = Math.sqrt(Math.random()) * radiusMeters;

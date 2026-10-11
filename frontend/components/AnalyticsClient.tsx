@@ -10,12 +10,12 @@ const PREFERRABLE_CATEGORIES = CATEGORIES.filter((c) => c.key !== "all");
 const EVENT_TYPE_OPTIONS: { value: EventType; label: string; note: string }[] = [
   {
     value: "suggestion_shown",
-    label: "Richieste di suggerimenti (dove si trovava l'utente)",
+    label: "Richieste di suggerimenti",
     note: "Ogni punto è la posizione da cui è stata chiesta una ricerca \"nelle vicinanze\": mostra dove si trova la domanda, cioè le aree in cui vengono generati più suggerimenti.",
   },
   {
     value: "poi_selected",
-    label: "PoI selezionati (dove si trova il PoI)",
+    label: "PoI selezionati",
     note: "Ogni punto è la posizione del PoI scelto dall'utente: mostra quali luoghi vengono consultati più spesso, indipendentemente da dove si trovava chi li ha selezionati.",
   },
   {
@@ -34,6 +34,11 @@ const HeatmapMap = dynamic(() => import("./HeatmapMap"), {
   ),
 });
 
+/**
+ * Spatial analytics page: heatmap of the geolocated events (filters: category, event type, dates)
+ * and list of the most frequent areas (cells of about 100 m, top 8).
+ * @returns the page content
+ */
 export default function AnalyticsClient() {
   const [category, setCategory] = useState("");
   const [eventType, setEventType] = useState<EventType | "">("suggestion_shown");
@@ -64,8 +69,6 @@ export default function AnalyticsClient() {
   const topAreas = useMemo(() => {
     const buckets = new Map<string, { lat: number; lon: number; count: number }>();
     for (const p of points) {
-      // ~111m grid cells: fine enough to separate nearby buildings, coarse
-      // enough that a handful of clicks in the same spot count as one area.
       const key = `${p.lat.toFixed(3)},${p.lon.toFixed(3)}`;
       const bucket = buckets.get(key);
       if (bucket) {
@@ -82,15 +85,9 @@ export default function AnalyticsClient() {
   return (
     <div className="flex h-full w-full flex-col overflow-y-auto p-6">
       <h1 className="mb-1 text-2xl font-bold text-zinc-900">Analytics spaziale</h1>
-      <p className="mb-1 max-w-2xl text-sm text-zinc-500">
-        Heatmap da <code>/events/heatmap</code>. &quot;Richieste di suggerimenti&quot; e &quot;PoI
-        selezionati&quot; rispondono a due domande diverse — da dove si cercano i servizi,
-        contro quali servizi vengono scelti — per questo di default sono mostrati
-        separatamente e non mescolati insieme.
-      </p>
       <p className="mb-5 max-w-2xl text-sm font-medium text-zinc-700">
         {EVENT_TYPE_OPTIONS.find((o) => o.value === eventType)?.note ??
-          "Vista mista: attenzione, combina posizioni di ricerca e posizioni di PoI, due significati diversi."}
+          null}
       </p>
 
       <div className="mb-5 flex flex-wrap items-end gap-3 rounded-lg border border-zinc-200 bg-zinc-50 p-4">
@@ -121,7 +118,6 @@ export default function AnalyticsClient() {
                 {opt.label}
               </option>
             ))}
-            <option value="">Tutti insieme (sconsigliato: mischia i due significati)</option>
           </select>
         </div>
         <div className="flex flex-col gap-1">
@@ -171,7 +167,7 @@ export default function AnalyticsClient() {
             Aree più frequentate
           </h2>
           <p className="mb-4 text-xs text-zinc-400">
-            Eventi raggruppati per zona (~100 m), le più frequenti in cima.
+            Eventi raggruppati per zona
           </p>
           <div className="flex flex-col gap-3">
             {!loading && topAreas.length === 0 && (

@@ -1,11 +1,4 @@
-import {
-  MdApps,
-  MdRestaurant,
-  MdWaterDrop,
-  MdSchool,
-  MdMuseum,
-  MdPlace,
-} from "react-icons/md";
+import { MdApps, MdRestaurant, MdWaterDrop, MdSchool, MdMuseum, MdPlace } from "react-icons/md";
 import type { IconType } from "react-icons";
 
 export type CategoryKey = "all" | "ristorazione" | "fontanella" | "unibo" | "museo";
@@ -32,10 +25,20 @@ export const CATEGORY_ICONS: Record<string, IconType> = {
   museo: MdMuseum,
 };
 
+/**
+ * Returns the icon of a category, or a generic place icon if the category is unknown.
+ * @param category category key
+ * @returns the icon component
+ */
 export function iconForCategory(category: string): IconType {
   return CATEGORY_ICONS[category] ?? MdPlace;
 }
 
+/**
+ * Returns the color of a category, or gray if the category is unknown.
+ * @param category category key
+ * @returns hex color string
+ */
 export function colorForCategory(category: string): string {
   switch (category) {
     case "ristorazione":

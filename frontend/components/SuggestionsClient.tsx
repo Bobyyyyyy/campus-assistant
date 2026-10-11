@@ -14,6 +14,11 @@ const BOLOGNA_CENTER = { lat: 44.4949, lon: 11.3426 };
 const PREFERRABLE_CATEGORIES = CATEGORIES.filter((c) => c.key !== "all");
 const MAX_LOGGED_SUGGESTIONS = 20;
 
+/**
+ * Suggestions page: the user sets a position and a preferred category, queries /poi/nearby and
+ * sees distance, open/closed status and reason of every result. "lat" and "lon" in the URL pre-fill the position.
+ * @returns the page content
+ */
 export default function SuggestionsClient() {
   const searchParams = useSearchParams();
   const initialLat = searchParams.get("lat");
@@ -27,6 +32,11 @@ export default function SuggestionsClient() {
   const [error, setError] = useState<string | null>(null);
   const [selectedPoiId, setSelectedPoiId] = useState<number | null>(null);
 
+  /**
+   * Runs the search and logs a suggestion_shown event for the first 20 results.
+   * @param categoryOverride category to use instead of the one in the state (avoids stale state)
+   * @param coordsOverride coordinates to use instead of the ones in the form (avoids stale state)
+   */  
   function runSearch(categoryOverride?: string, coordsOverride?: { lat: number; lon: number }) {
     const category = categoryOverride !== undefined ? categoryOverride : preferredCategory;
     const latNum = coordsOverride ? coordsOverride.lat : Number(lat);
@@ -54,11 +64,12 @@ export default function SuggestionsClient() {
       .finally(() => setLoading(false));
   }
 
+  /**
+   * Opens the detail panel of a POI and logs a poi_selected event at the POI location.
+   * @param poi the selected result
+   */  
   function handleSelectPoi(poi: NearbyPOI) {
     setSelectedPoiId(poi.id);
-    // Use the POI's own location: it's always known and it's what matters
-    // for spatial analytics. No `reason` here: that explains why the
-    // *suggestion* was shown, not why the user then clicked on it.
     logEvent({
       eventType: "poi_selected",
       poiId: poi.id,
@@ -68,15 +79,13 @@ export default function SuggestionsClient() {
   }
 
   const didInit = useRef(false);
+
   useEffect(() => {
-    // Guard against StrictMode's dev-only double-invocation of effects: this
-    // effect logs events as a side effect, so it must run exactly once, not
-    // "twice with the second cancelling the first" like a plain data fetch.
-    if (didInit.current) return;
+    if (didInit.current) 
+      return;
+
     didInit.current = true;
 
-    // Load the saved preference (Profilo page) as the default filter, then run
-    // once on mount with the default coordinates so the page isn't empty.
     getOrCreateDashboardUserId()
       .then((id) => getUser(id))
       .then((profile) => {
@@ -85,9 +94,11 @@ export default function SuggestionsClient() {
         runSearch(category);
       })
       .catch(() => runSearch());
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  /**
+   * Gets the position from the browser and searches right away with those coordinates.
+   */  
   function handleLocate() {
     if (!navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition(
@@ -96,8 +107,6 @@ export default function SuggestionsClient() {
         const newLon = pos.coords.longitude;
         setLat(String(newLat));
         setLon(String(newLon));
-        // Search immediately with the fresh coordinates: waiting for the
-        // lat/lon state update would still read the stale closure value.
         runSearch(undefined, { lat: newLat, lon: newLon });
       },
       (err) => setError(err.message)
@@ -110,11 +119,7 @@ export default function SuggestionsClient() {
         <h1 className="mb-1 text-2xl font-bold text-zinc-900">
           Suggerimenti nelle vicinanze
         </h1>
-        <p className="mb-5 text-sm text-zinc-500">
-          Interroga <code>/poi/nearby</code> per una posizione e mostra il motivo per cui
-          ogni servizio è stato suggerito (distanza, apertura, categoria preferita).
-        </p>
-
+        
         <div className="mb-5 flex flex-wrap items-end gap-3 rounded-lg border border-zinc-200 bg-zinc-50 p-4">
           <div className="flex flex-col gap-1">
             <label className="text-xs font-semibold text-zinc-500">Latitudine</label>

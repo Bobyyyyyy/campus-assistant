@@ -15,26 +15,30 @@ const DAYS: { key: string; label: string }[] = [
   { key: "sun", label: "Domenica" },
 ];
 
+/**
+ * Formats the opening slots of a day as text, e.g. "09:00–13:00, 14:00–18:00".
+ * @param slots list of [open, close] slots, possibly undefined
+ * @returns the text, or "Chiuso" if there are no slots
+ */
 function formatSlots(slots: [string, string][] | undefined): string {
-  if (!slots || slots.length === 0) return "Chiuso";
+  if (!slots || slots.length === 0) 
+    return "Chiuso";
+  
   return slots.map(([open, close]) => `${open}–${close}`).join(", ");
 }
 
-export default function PoiDetailPanel({
-  poiId,
-  onClose,
-}: {
-  poiId: number;
-  onClose: () => void;
-}) {
+/**
+ * Side panel with name, category, address, weekly hours and a Google Maps link. Reloads when the POI changes.
+ * @param props.poiId identifier of the POI to show
+ * @param props.onClose called when the close button is clicked
+ * @returns the panel
+ */
+export default function PoiDetailPanel({ poiId, onClose}: { poiId: number; onClose: () => void}) {
   const [poi, setPoi] = useState<POIDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    // Reset before fetching so a stale POI/error from the previous id
-    // never flashes while the new one loads.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setLoading(true);
     setError(null);
     setPoi(null);

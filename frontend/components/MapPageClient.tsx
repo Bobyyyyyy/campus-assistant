@@ -23,6 +23,7 @@ const CampusMap = dynamic(() => import("./CampusMap"), {
 });
 
 const BOLOGNA_CENTER: [number, number] = [44.4949, 11.3426];
+
 const RADIUS_PRESETS = [
   { label: "250 m", value: 250 },
   { label: "500 m", value: 500 },
@@ -30,6 +31,11 @@ const RADIUS_PRESETS = [
   { label: "2 km", value: 2000 },
 ];
 
+/**
+ * Map page: loads the visible POIs and filters them by category, name, "open now" and proximity (selectable radius).
+ * Manages the position of the user and the detail panel.
+ * @returns the page content
+ */
 export default function MapPageClient() {
   const router = useRouter();
   const [pois, setPois] = useState<POI[]>([]);
@@ -54,36 +60,50 @@ export default function MapPageClient() {
   const filtered = useMemo(() => {
     return pois.filter((p) => {
       const matchesCategory = selectedCategory === "all" || p.category === selectedCategory;
+
       const matchesSearch =
         search.trim().length === 0 ||
         p.name.toLowerCase().includes(search.trim().toLowerCase());
+
       const matchesOpenNow = !openNowOnly || isOpenNow(p.hours);
+
       const matchesNearby =
         !nearbyOnly ||
         haversineMeters(nearbyCenter[0], nearbyCenter[1], Number(p.lat), Number(p.lon)) <=
-          nearbyRadius;
+        nearbyRadius;
+
       return matchesCategory && matchesSearch && matchesOpenNow && matchesNearby;
     });
   }, [pois, selectedCategory, search, openNowOnly, nearbyOnly, nearbyRadius, nearbyCenter]);
 
+  /**
+   * Asks the browser for the position of the user and stores it.
+   */
   function handleLocate() {
-    if (!navigator.geolocation) return;
+    if (!navigator.geolocation)
+      return;
+
     navigator.geolocation.getCurrentPosition(
       (pos) => setUserLocation([pos.coords.latitude, pos.coords.longitude]),
       (err) => console.error("Geolocation error:", err)
     );
   }
 
+  /**
+   * Turns the "Nelle vicinanze" filter on or off, asking for the position if it is not known yet.
+   */
   function handleToggleNearby() {
     const next = !nearbyOnly;
     setNearbyOnly(next);
     if (next && !userLocation) handleLocate();
   }
 
+  /**
+   * Opens the detail panel of a POI and logs a poi_selected event at the POI location.
+   * @param poi the selected POI
+   */  
   function handleSelectPoi(poi: POI) {
     setSelectedPoiId(poi.id);
-    // Use the POI's own location: it's always known, unlike the user's GPS
-    // position, and it's what actually matters for "which places get picked".
     logEvent({
       eventType: "poi_selected",
       poiId: poi.id,
@@ -92,6 +112,9 @@ export default function MapPageClient() {
     });
   }
 
+  /**
+   * Navigates to /suggerimenti with the position of the user, or without coordinates if it is not available.
+   */  
   function handleNearbySuggestions() {
     if (userLocation) {
       router.push(`/suggerimenti?lat=${userLocation[0]}&lon=${userLocation[1]}`);
@@ -107,8 +130,6 @@ export default function MapPageClient() {
         router.push(`/suggerimenti?lat=${pos.coords.latitude}&lon=${pos.coords.longitude}`);
       },
       () => {
-        // Denied or unavailable: the Bologna default inside /suggerimenti
-        // is a fallback, not the primary behaviour.
         router.push("/suggerimenti");
       }
     );

@@ -9,6 +9,10 @@ import HistoryClient from "./HistoryClient";
 
 const PREFERRABLE_CATEGORIES = CATEGORIES.filter((c) => c.key !== "all");
 
+/**
+ * Profile page: shows the user and lets them choose the preferred category, which influences the ranking of the suggestions.
+ * @returns the page content
+ */
 export default function ProfileClient() {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -24,6 +28,10 @@ export default function ProfileClient() {
       .finally(() => setLoading(false));
   }, []);
 
+  /**
+   * Saves the preferred category locally and on the backend and shows the confirmation.
+   * @param value selected category, empty string for "Nessuna"
+   */  
   function handleChangeCategory(value: string) {
     if (!profile) return;
     const category = value || null;
@@ -42,12 +50,6 @@ export default function ProfileClient() {
   return (
     <div className="h-full w-full overflow-y-auto p-6">
       <h1 className="mb-1 text-2xl font-bold text-zinc-900">Profilo</h1>
-      <p className="mb-5 max-w-xl text-sm text-zinc-500">
-        Profilo minimale di questa sessione del browser (nessun login). La categoria
-        preferita influenza il ranking dei risultati in{" "}
-        <span className="font-medium text-zinc-700">Suggerimenti</span> e viene usata
-        come pre-selezione di default in quella pagina.
-      </p>
 
       {error && (
         <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">

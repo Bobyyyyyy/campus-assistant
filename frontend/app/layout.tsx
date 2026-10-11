@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import NavBar from "../components/NavBar";
 import "./globals.css";
@@ -13,12 +12,13 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
-  title: "CampusSense",
-  description: "Dashboard context-aware per il campus universitario",
-};
-
 export default function RootLayout({ children }: LayoutProps<"/">) {
+
+/* 
+ * Loads the Geist fonts, sets `lang="it"`, and places the `NavBar` 
+ * at the top with the page content filling the remaining height.
+ */
+
   return (
     <html
       lang="it"
