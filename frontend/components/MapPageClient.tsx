@@ -6,7 +6,6 @@ import { useEffect, useMemo, useState } from "react";
 import { MdNearMe, MdMyLocation, MdAccessTime, MdGpsFixed } from "react-icons/md";
 import { getAllPOIs, type POI } from "../services/api";
 import type { CategoryKey } from "../lib/categories";
-import { logEvent } from "../lib/session";
 import { isOpenNow } from "../lib/openNow";
 import { haversineMeters } from "../lib/geo";
 import SearchBar from "./SearchBar";
@@ -99,17 +98,11 @@ export default function MapPageClient() {
   }
 
   /**
-   * Opens the detail panel of a POI and logs a poi_selected event at the POI location.
+   * Opens the detail panel of a POI.
    * @param poi the selected POI
    */  
   function handleSelectPoi(poi: POI) {
     setSelectedPoiId(poi.id);
-    logEvent({
-      eventType: "poi_selected",
-      poiId: poi.id,
-      lat: Number(poi.lat),
-      lon: Number(poi.lon),
-    });
   }
 
   /**

@@ -105,8 +105,8 @@ contextual notifications, and a few shared UI \emph{components} are reused acros
 In the web dashboard, each page of the Next.js \emph{app} directory is a thin wrapper
 around one client \emph{component} that holds the user interface and its logic (maps,
 forms, statistics); \emph{lib} modules contain pure helpers (categories, geometry, opening
-hours, location perturbation) and a single \emph{services} module is the REST client used
-by all the components.
+hours, labels) and a single \emph{services} module is the REST client used by all the
+components.
 
 \subsection{Data Model}
 For each point of interest (PoI) the table stores an identifier, name,
@@ -184,14 +184,15 @@ documentation. Table~\ref{tab:api} lists the endpoints.
 \toprule
 \textbf{Endpoint} & \textbf{Purpose} \\
 \midrule
-\texttt{GET /poi/nearby} & PoIs near a position, ranked \\
-\texttt{GET /poi/getall}, \texttt{/poi/by-}\allowbreak\texttt{category|name|address} & Listing and search \\
+\texttt{GET /poi/nearby} & PoIs near a position or inside a geofence, ranked \\
+\texttt{GET /poi/getall}, \texttt{/poi/by-}\allowbreak\texttt{category|name} & Listing and search \\
 \texttt{GET|PUT|DELETE /poi/\{id\}}, \texttt{POST /poi/} & PoI detail and management \\
 \texttt{POST /users/}, \texttt{GET|PUT /users/\{id\}} & User profile \\
 \texttt{POST /events/} & Record a contextual event \\
 \texttt{GET /events/user/\{id\}} & Suggestion history \\
+\texttt{GET /events/} & Event log with filters \\
 \texttt{PUT /events/\{id\}/feedback} & Set the feedback \\
-\texttt{GET /events/stats}, \texttt{/events/heatmap} & Aggregate analytics \\
+\texttt{GET /events/stats}, \texttt{/events/heatmap}, \texttt{/events/clusters} & Aggregate analytics \\
 \texttt{POST /calendar/}, \texttt{DELETE /calendar/\{id\}} & Agenda management \\
 \texttt{GET /calendar/user/\{id\}[/next]} & Agenda and next event \\
 \texttt{POST|GET|DELETE /geofences/\ldots} & Geofence management \\
@@ -262,7 +263,7 @@ by distance.
 \subsection{Contextual Notifications}\label{sec:notif}
 \subsubsection{Notification Center}
 All notifications are produced by a single \emph{notification center}, mounted in the root
-layout of the app so that it works on every screen. A timer, set to 120s, runs three
+layout of the app so that it works on every screen. A timer, set to 60s, runs three
 independent checkers in parallel and puts what they find in a queue, so that two
 notifications fired on the same tick are shown one after the other instead of overwriting
 each other. Each notification is an in-app banner that disappears after 8s or when
@@ -287,20 +288,37 @@ distance. Each PoI is notified at most once per session, so that standing still 
 service does not produce repeated alerts. Without a preferred category the checker does
 nothing.
 
-\textbf{Agenda.} For the next appointment, a notification is sent whenever the remaining
-time is a multiple of five minutes (5, 10, 15, \ldots), once per event and threshold, and
-includes the distance from the venue when a PoI is linked.
+\textbf{Agenda.} For the next appointment, a reminder is sent when the remaining time
+crosses 30, 15, 10 and 5 minutes, once per event and threshold, and includes the distance
+from the venue when a PoI is linked. A threshold that is missed (a check is late, or the app
+is opened close to the start) is not sent together with the others: only the most recent one
+counts. When the venue is known, the app also decides whether the user is late: it
+estimates the walking time as the straight-line distance, multiplied by 1.3 to account for the
+real path, divided by a speed of 80~m/min, and the user is late if this time is longer than
+the time left. In the last 30 minutes before the start, the first time this happens a late alert is
+sent (``You're running late for \ldots: 900~m away, about 15 min on foot, 10 min left''), and
+the following reminders use the same message while the user is still late.
 
 \textbf{Geofences.} Entry and exit events of user-defined areas are described in
 Section~\ref{sec:geofence}.
 
 \subsection{Geofencing}\label{sec:geofence}
-The user defines areas associated with buildings or services. An area is either a
-\emph{circle} or a \emph{polygon}, drawn by
-tapping the map, with an optional link to a PoI. Areas are stored in the back-end and
-cached on the device. Membership is computed on the device: for a circle, by comparing the
+Areas associated with buildings or services are defined from the app. An area is either a
+\emph{circle} or a \emph{polygon}, drawn by tapping the map, with an optional link to a PoI.
+Areas are stored in the back-end, shared by all the users, and cached on the device.
+Membership is computed on the device: for a circle, by comparing the
 Haversine distance from the center with the radius; for a polygon, with the ray-casting
-point-in-polygon test. Fig.~\ref{fig:geofence} shows the creation of a polygonal area.
+point-in-polygon test. We keep this check on the device because it needs the exact
+position, which must not leave the phone, and because it has to work offline. Fig.~\ref{fig:geofence} shows the creation of a polygonal area.
+
+The same areas are used on the server for analysis, on data that the app has already sent.
+When a geofence is created, the back-end also stores its area in a PostGIS column with a
+spatial index: a buffer of the radius around the center for a circle, a closed ring for a
+polygon. The events that fall inside a geofence are then selected with a spatial join
+(\texttt{ST\_Covers}), and the statistics of the dashboard can be restricted to a geofence
+in this way (Section~\ref{sec:dash}). The same test lets \texttt{/poi/nearby} return the PoIs
+inside a geofence, with the distance measured from its center. Since the positions of the
+events may be perturbed, the counts of the events are approximate.
 
 \begin{figure}[t]
 \centering
@@ -321,10 +339,10 @@ names the area: for example, \emph{Rule ``Main library'': Entry detected}.
 The \emph{agenda} lets the student insert lectures and events with title, room, optional
 linked PoI and start and end time. The next appointment is shown with a live countdown and,
 when it has a linked PoI, with actions that use its venue: directions in the maps
-application, the services near the venue, and a distance check. The distance check is made on demand: when the
-user taps it, the app measures the distance between the current position and the venue. If
-the event starts within 20 minutes and the measured distance exceeds 300~m, the app warns
-that the user might be late.
+application, and the services near the venue. When it has a venue, the app measures the
+distance from the current position when the screen is opened and every 30 seconds while it is
+shown, and applies the same rule of the late alert: it shows the distance and warns the user if
+the walking time is longer than the time left.
 
 Every suggestion shown, PoI opened and notification sent is stored as an event. The
 \emph{history} screen lists them with their reason and lets the user give feedback among
@@ -363,6 +381,7 @@ dataset, for which only the area around the user would be cached.
 
 \subsection{Location Privacy}\label{sec:privacy}
 \subsubsection{Technique}
+\todo{VA SISTEMATO QUESTO}
 Sending the exact position to a service can reveal habits and places the user visits. We
 implement \emph{geo-indistinguishability}~\cite{andres2013}, a formulation of differential
 privacy~\cite{dwork2006} for locations. Let $x$ be the real position and $z$ the position
@@ -430,11 +449,27 @@ the user and each report uses fresh noise. Possible countermeasures are to reuse
 perturbed position while the user is still, or to limit the number of reports.
 
 \subsection{Web Dashboard}\label{sec:dash}
-The web dashboard supports the creation, editing and deletion of PoIs, shows an
-interactive map with the PoIs grouped by category, and presents aggregate statistics with
-filters on category, area and time interval: most selected PoIs, most requested
-categories, number of suggestions generated, a daily timeline and a heatmap of where
-suggestions are generated. The reason of each suggestion is shown in text.
+The web dashboard is an administration and monitoring tool, not meant for end users: it has
+no notion of the position of the current user, which is handled by the mobile app. It
+supports the creation, editing and deletion of PoIs and shows an interactive map with the
+PoIs grouped by category, which can be filtered by category and opening state. The
+aggregate statistics have filters on category and time interval and on an area, which is
+either a circle chosen by clicking on a small map or one of the geofences defined from the
+app; the events inside and outside the area are compared. The statistics show the most
+selected PoIs, the most requested categories, the number of suggestions generated, a daily
+timeline, the events by hour of the day and the feedback given by the users, the last two
+as charts. A heatmap shows where the suggestions are generated, and the most frequent
+areas are found with DBSCAN, computed in the database with PostGIS
+(\texttt{ST\_ClusterDBSCAN}) on positions projected to meters. An area is a group of events
+in which each event has at least $\mathit{minPts}=5$ neighbours within $\varepsilon=150$~m;
+the administrator can change both values, and the events that belong to no area are
+reported as isolated. Since the positions sent by the app may
+be perturbed (Section~\ref{sec:privacy}), $\varepsilon$ should be larger than the
+displacement of the privacy level in use(??). An event log lists, for
+every event, the user, the PoI, the position, the reason of the suggestion and the
+feedback, with filters on type, category, reason, feedback and date. Finally, a
+simulation page lets the administrator choose a position on a map, or a geofence, set the
+radius and the preferred category, and read the reason of each result of the ranking.
 
 
 \section{Results}\label{sec:results}
@@ -499,6 +534,7 @@ change the distance to the true PoI by the full amount.
 \bibitem{dwork2006} C. Dwork, ``Differential privacy,'' in Proc. Int. Colloquium on Automata, Languages and Programming (ICALP), 2006, pp. 1--12.
 \bibitem{gruteser2003} M. Gruteser and D. Grunwald, ``Anonymous usage of location-based services through spatial and temporal cloaking,'' in Proc. Int. Conf. Mobile Systems, Applications and Services (MobiSys), 2003, pp. 31--42.
 \bibitem{beresford2003} A. R. Beresford and F. Stajano, ``Location privacy in pervasive computing,'' IEEE Pervasive Computing, vol. 2, no. 1, pp. 46--55, 2003.
+\bibitem{ester1996} M. Ester, H.-P. Kriegel, J. Sander and X. Xu, ``A density-based algorithm for discovering clusters in large spatial databases with noise,'' in Proc. 2nd Int. Conf. on Knowledge Discovery and Data Mining (KDD), 1996, pp. 226--231.
 \end{thebibliography}
 
 \end{document}

@@ -1,11 +1,18 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useState } from "react";
-import { getHeatmapPoints, type EventType, type HeatmapPoint } from "../services/api";
+import { useEffect, useState } from "react";
+import {
+  getEventClusters,
+  getHeatmapPoints,
+  type ClusterResult,
+  type EventType,
+  type HeatmapPoint,
+} from "../services/api";
 import { CATEGORIES } from "../lib/categories";
 
 const PREFERRABLE_CATEGORIES = CATEGORIES.filter((c) => c.key !== "all");
+const MAX_LISTED_CLUSTERS = 10;
 
 const EVENT_TYPE_OPTIONS: { value: EventType; label: string; note: string }[] = [
   {
@@ -36,7 +43,8 @@ const HeatmapMap = dynamic(() => import("./HeatmapMap"), {
 
 /**
  * Spatial analytics page: heatmap of the geolocated events (filters: category, event type, dates)
- * and list of the most frequent areas (cells of about 100 m, top 8).
+ * and list of the dense areas found with DBSCAN, whose distance (eps) and minimum number of events can be set.
+ * Events that belong to no dense area are counted as isolated. The list shows the 10 largest areas.
  * @returns the page content
  */
 export default function AnalyticsClient() {
@@ -45,7 +53,11 @@ export default function AnalyticsClient() {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
 
+  const [eps, setEps] = useState("150");
+  const [minPoints, setMinPoints] = useState("5");
+
   const [points, setPoints] = useState<HeatmapPoint[]>([]);
+  const [clusterResult, setClusterResult] = useState<ClusterResult | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -53,34 +65,28 @@ export default function AnalyticsClient() {
     const timeout = setTimeout(() => {
       setLoading(true);
       setError(null);
-      getHeatmapPoints({
+      const filters = {
         category: category || null,
         eventType: (eventType as EventType) || null,
         startDate: startDate || null,
         endDate: endDate || null,
-      })
-        .then(setPoints)
+      };
+      Promise.all([
+        getHeatmapPoints(filters),
+        getEventClusters({ ...filters, eps: Number(eps), minPoints: Number(minPoints) }),
+      ])
+        .then(([heatmapPoints, clusters]) => {
+          setPoints(heatmapPoints);
+          setClusterResult(clusters);
+        })
         .catch((err) => setError(err.message))
         .finally(() => setLoading(false));
     }, 250);
     return () => clearTimeout(timeout);
-  }, [category, eventType, startDate, endDate]);
+  }, [category, eventType, startDate, endDate, eps, minPoints]);
 
-  const topAreas = useMemo(() => {
-    const buckets = new Map<string, { lat: number; lon: number; count: number }>();
-    for (const p of points) {
-      const key = `${p.lat.toFixed(3)},${p.lon.toFixed(3)}`;
-      const bucket = buckets.get(key);
-      if (bucket) {
-        bucket.count += 1;
-      } else {
-        buckets.set(key, { lat: p.lat, lon: p.lon, count: 1 });
-      }
-    }
-    const sorted = [...buckets.values()].sort((a, b) => b.count - a.count).slice(0, 8);
-    const max = Math.max(1, ...sorted.map((b) => b.count));
-    return sorted.map((b) => ({ ...b, pct: (b.count / max) * 100 }));
-  }, [points]);
+  const clusters = clusterResult?.clusters ?? [];
+  const maxCount = Math.max(1, ...clusters.map((c) => c.count));
 
   return (
     <div className="flex h-full w-full flex-col overflow-y-auto p-6">
@@ -139,6 +145,29 @@ export default function AnalyticsClient() {
           />
         </div>
 
+        <div className="flex flex-col gap-1">
+          <label className="text-xs font-semibold text-zinc-500">Distanza zone (m)</label>
+          <input
+            type="number"
+            min={10}
+            max={5000}
+            value={eps}
+            onChange={(e) => setEps(e.target.value)}
+            className="h-10 w-28 rounded-lg border border-zinc-300 px-3 text-sm outline-none focus:border-[#0077cc]"
+          />
+        </div>
+        <div className="flex flex-col gap-1">
+          <label className="text-xs font-semibold text-zinc-500">Eventi minimi</label>
+          <input
+            type="number"
+            min={1}
+            max={1000}
+            value={minPoints}
+            onChange={(e) => setMinPoints(e.target.value)}
+            className="h-10 w-28 rounded-lg border border-zinc-300 px-3 text-sm outline-none focus:border-[#0077cc]"
+          />
+        </div>
+
         <div className="ml-auto rounded-lg border border-zinc-200 bg-white px-4 py-2 text-sm">
           <span className="font-bold text-zinc-900">{points.length}</span>{" "}
           <span className="text-zinc-500">eventi geolocalizzati</span>
@@ -158,38 +187,46 @@ export default function AnalyticsClient() {
               <div className="h-8 w-8 animate-spin rounded-full border-2 border-zinc-300 border-t-[#0077cc]" />
             </div>
           ) : (
-            <HeatmapMap points={points} />
+            <HeatmapMap points={points} clusters={clusters} />
           )}
         </div>
 
         <div className="rounded-lg border border-zinc-200 p-5">
           <h2 className="mb-1 text-sm font-semibold uppercase tracking-wide text-zinc-500">
-            Aree più frequentate
+            Zone più frequentate
           </h2>
           <p className="mb-4 text-xs text-zinc-400">
-            Eventi raggruppati per zona
+            Aree dense trovate con DBSCAN: ogni evento ha almeno {minPoints} eventi a meno di {eps} m
           </p>
           <div className="flex flex-col gap-3">
-            {!loading && topAreas.length === 0 && (
-              <p className="text-sm text-zinc-400">Nessun dato per i filtri selezionati.</p>
+            {!loading && clusters.length === 0 && (
+              <p className="text-sm text-zinc-400">Nessuna zona densa per i parametri selezionati.</p>
             )}
-            {topAreas.map((area) => (
-              <div key={`${area.lat}-${area.lon}`}>
-                <div className="mb-1 flex items-center justify-between text-sm">
-                  <span className="font-mono text-xs text-zinc-600">
-                    {area.lat.toFixed(4)}, {area.lon.toFixed(4)}
+            {clusters.slice(0, MAX_LISTED_CLUSTERS).map((cluster, index) => (
+              <div key={`${cluster.lat}-${cluster.lon}`}>
+                <div className="mb-1 flex items-center justify-between gap-3 text-sm">
+                  <span className="truncate font-medium text-zinc-700">
+                    {index + 1}. {cluster.nearest_poi ?? "—"}
                   </span>
-                  <span className="text-zinc-500">{area.count}</span>
+                  <span className="shrink-0 text-zinc-500">{cluster.count}</span>
                 </div>
                 <div className="h-2 w-full overflow-hidden rounded-full bg-zinc-100">
                   <div
                     className="h-full rounded-full bg-[#0077cc]"
-                    style={{ width: `${area.pct}%` }}
+                    style={{ width: `${(cluster.count / maxCount) * 100}%` }}
                   />
                 </div>
+                <p className="mt-1 font-mono text-xs text-zinc-400">
+                  {cluster.lat.toFixed(4)}, {cluster.lon.toFixed(4)} · raggio {cluster.radius_m} m
+                </p>
               </div>
             ))}
           </div>
+          {clusterResult && (
+            <p className="mt-4 border-t border-zinc-100 pt-3 text-xs text-zinc-500">
+              {clusterResult.noise} eventi isolati su {clusterResult.total}, fuori da ogni zona
+            </p>
+          )}
         </div>
       </div>
     </div>

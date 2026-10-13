@@ -31,11 +31,11 @@ export async function registerUser(name: string): Promise<{ id: string; name: st
 
 
 /**
- * remove user from AsyncStorage
+ * Deletes everything the app keeps on the device: the user, the preferences, the location settings
+ * and the offline cache (PoIs and geofences), so that the next user starts from scratch.
  */
-export async function clearUser(): Promise<void> {
-  await AsyncStorage.removeItem("userId");
-  await AsyncStorage.removeItem("userName");
+export async function clearAllLocalData(): Promise<void> {
+  await AsyncStorage.clear();
 }
 
 /**

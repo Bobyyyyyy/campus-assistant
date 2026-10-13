@@ -1,4 +1,4 @@
-import type { EventType } from "../services/api";
+import type { EventType, Feedback } from "../services/api";
 
 /**
  * Translates an event type into an Italian label.
@@ -15,5 +15,25 @@ export function eventTypeLabel(type: EventType): string {
       return "Notifica inviata";
     default:
       return type;
+  }
+}
+
+/**
+ * Translates the feedback given by a user into an Italian label.
+ * @param feedback feedback value (useful, not_useful, saved, ignored)
+ * @returns the label to show
+ */
+export function feedbackLabel(feedback: Feedback): string {
+  switch (feedback) {
+    case "useful":
+      return "Utile";
+    case "not_useful":
+      return "Non utile";
+    case "saved":
+      return "Salvato";
+    case "ignored":
+      return "Ignorato";
+    default:
+      return feedback;
   }
 }

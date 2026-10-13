@@ -18,6 +18,12 @@ function notificationText(
     const event = notification.transition === "enter" ? "Entry detected" : "Exit detected";
     return `Rule "${notification.geofence.name}": ${event}`;
   }
+  if (notification.late && notification.distance != null && notification.walkMinutes != null) {
+    return (
+      `You're running late for ${notification.event.title}: ${Math.round(notification.distance)} m away, ` +
+      `about ${notification.walkMinutes} min on foot, ${notification.minutesLeft} min left`
+    );
+  }
   const distancePart =
     notification.distance != null ? ` · ${Math.round(notification.distance)} m away` : "";
   return `${notification.event.title} in ${notification.minutesLeft} min${distancePart}`;
@@ -30,7 +36,7 @@ function notificationIcon(
   if (notification.kind === "geofence") {
     return notification.transition === "enter" ? "login" : "logout";
   }
-  return "event";
+  return notification.late ? "warning" : "event";
 }
 
 export default function RootLayout() {

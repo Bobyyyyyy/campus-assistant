@@ -20,7 +20,7 @@ import ScreenHeader from "../src/components/ScreenHeader";
 
 const POI_CACHE_KEY = "pois";
 const RADIUS_M = 1000;
-const MAX_LOGGED_SUGGESTIONS = 20;
+const MAX_LOGGED_SUGGESTIONS = 5;
 
 /**
  * Offline fallback for the backend nearby ranking: computes distance, open

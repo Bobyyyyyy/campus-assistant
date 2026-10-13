@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Text, JSON, Boolean
+from sqlalchemy import Column, Integer, String, JSON, Boolean
 from geoalchemy2 import Geography
 from database import Base
 

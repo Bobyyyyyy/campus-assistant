@@ -5,6 +5,7 @@ import { loadCache } from "../lib/offlineCache";
 import { isOpenNow } from "../lib/openNow";
 import { haversineMeters } from "../lib/geo";
 import { isInsideGeofence } from "../lib/geofence";
+import { calendarNotificationDue } from "../lib/lateness";
 import { getPreferredCategory, getSavedUser, logEvent } from "../services/user";
 import { registerNotificationTrigger } from "../services/notificationTrigger";
 
@@ -20,14 +21,20 @@ import { registerNotificationTrigger } from "../services/notificationTrigger";
 
 const POI_CACHE_KEY = "pois";
 const GEOFENCE_CACHE_KEY = "geofences";
-const TICK_INTERVAL_MS = 60000; // lower (e.g. 20000) to speed up manual testing
+const TICK_INTERVAL_MS = 10000; // lower (e.g. 20000) to speed up manual testing
 const PROXIMITY_RADIUS_M = 1000;
-const CALENDAR_REMINDER_STEP_MIN = 5;
 const AUTO_DISMISS_MS = 8000;
 
 export type AppNotification =
   | { kind: "proximity"; poi: POI; distance: number }
-  | { kind: "calendar"; event: NextCalendarEvent; minutesLeft: number; distance: number | null }
+  | {
+      kind: "calendar";
+      event: NextCalendarEvent;
+      minutesLeft: number;
+      distance: number | null;
+      late: boolean;
+      walkMinutes: number | null;
+    }
   | { kind: "geofence"; geofence: Geofence; transition: "enter" | "exit" };
 
   /**
@@ -84,8 +91,9 @@ export function useNotificationCenter() {
   );
 
   /**
-   * Checks upcoming calendar events and enqueues reminders at configured step
-   * intervals prior to start time, calculating distance when coordinates exist.
+   * Checks the next calendar event and enqueues a reminder when a threshold (30, 15, 10, 5 minutes) is crossed,
+   * and a late alert when the walking time to the venue is longer than the time left. The distance is computed
+   * only if the event has a venue; the decision is taken by calendarNotificationDue.
    */
   const checkCalendarReminder = useCallback(
     async (lat: number, lon: number, reported: Coords) => {
@@ -95,17 +103,21 @@ export function useNotificationCenter() {
       const next = await getNextCalendarEvent(user.id);
       if (!next) return;
 
-      const minutesLeft = Math.round((new Date(next.start_time).getTime() - Date.now()) / 60000);
-      if (minutesLeft <= 0 || minutesLeft % CALENDAR_REMINDER_STEP_MIN !== 0) return;
-
-      const key = `${next.id}:${minutesLeft}`;
-      if (calendarNotified.current.has(key)) return;
-      calendarNotified.current.add(key);
-
+      const minutesLeft = (new Date(next.start_time).getTime() - Date.now()) / 60000;
       const distance =
         next.lat != null && next.lon != null ? haversineMeters(lat, lon, next.lat, next.lon) : null;
 
-      enqueue({ kind: "calendar", event: next, minutesLeft, distance });
+      const due = calendarNotificationDue(next.id, minutesLeft, distance, calendarNotified.current);
+      if (!due) return;
+
+      enqueue({
+        kind: "calendar",
+        event: next,
+        minutesLeft: Math.ceil(minutesLeft),
+        distance,
+        late: due.late,
+        walkMinutes: due.walkMinutes,
+      });
       logEvent({
         eventType: "notification_sent",
         poiId: next.poi_id ?? null,
@@ -151,11 +163,20 @@ export function useNotificationCenter() {
   /**
    * Obtains the user's current coordinates and executes all check routines
    * concurrently while isolating individual errors to avoid aborting the cycle.
+   * Without a saved user it only clears the notification state.
    * The checks use the true position, since they run on the device; only the
    * position written in the logged events, which is sent to the back-end, is
    * the protected one.
    */
   const tick = useCallback(async () => {
+    // After a reset there is no user: forget what was notified so that the next user starts clean
+    if (!(await getSavedUser())) {
+      proximityNotified.current.clear();
+      calendarNotified.current.clear();
+      insideGeofences.current = null;
+      return;
+    }
+
     let loc: Coords;
     try {
       loc = await getCurrentLocation();

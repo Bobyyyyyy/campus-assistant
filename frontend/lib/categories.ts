@@ -53,3 +53,15 @@ export function colorForCategory(category: string): string {
       return "#555555";
   }
 }
+
+/**
+ * Returns the display name of a category; events without a POI are grouped under "Altro".
+ * @param category category key
+ * @returns the label to show, or the key itself if the category is unknown
+ */
+export function labelForCategory(category: string): string {
+  if (category === "altro")
+    return "Altro";
+
+  return CATEGORIES.find((c) => c.key === category)?.label ?? category;
+}

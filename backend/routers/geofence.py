@@ -1,6 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, model_validator
+from sqlalchemy import cast, func
 from sqlalchemy.orm import Session
+from geoalchemy2 import Geography
 from database import get_db
 from models.geofence import Geofence
 from models.poi import POI
@@ -28,6 +30,21 @@ class GeofenceCreate(BaseModel):
         else:
             raise ValueError("shape must be 'circle' or 'polygon'")
         return self
+
+
+def build_area(payload: GeofenceCreate):
+    """
+    SQL expression of the area of a geofence, stored in its geom column.
+    A circle becomes a buffer of radius_m meters around the center; a polygon becomes a ring
+    made with its points [lat, lon], closed on the first point (WKT wants lon first, then lat).
+    """
+    if payload.shape == "circle":
+        center = func.ST_SetSRID(func.ST_MakePoint(payload.center_lon, payload.center_lat), 4326)
+        return func.ST_Buffer(cast(center, Geography), payload.radius_m)
+
+    ring = payload.points + [payload.points[0]]
+    coordinates = ", ".join(f"{lon} {lat}" for lat, lon in ring)
+    return func.ST_GeogFromText(f"SRID=4326;POLYGON(({coordinates}))")
 
 
 def to_dict(g: Geofence) -> dict:
@@ -63,6 +80,7 @@ def create_geofence(payload: GeofenceCreate, db: Session = Depends(get_db)):
         center_lon=payload.center_lon,
         radius_m=payload.radius_m,
         points=payload.points,
+        geom=build_area(payload),
     )
     db.add(geofence)
     db.commit()

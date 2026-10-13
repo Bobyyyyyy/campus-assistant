@@ -60,23 +60,3 @@ export function userLocationIcon(): L.DivIcon {
     iconAnchor: [8, 8],
   });
 }
-
-/**
- * Builds the orange dot that marks the perturbed position.
- * @returns the Leaflet icon
- */
-export function perturbedLocationIcon(): L.DivIcon {
-  return L.divIcon({
-    className: "campus-perturbed-marker",
-    html: `<div style="
-        background:#e67e22;
-        border-radius:9999px;
-        width:16px;
-        height:16px;
-        border:3px solid #fff;
-        box-shadow:0 0 0 2px #e67e22, 0 1px 4px rgba(0,0,0,0.4);
-      "></div>`,
-    iconSize: [16, 16],
-    iconAnchor: [8, 8],
-  });
-}

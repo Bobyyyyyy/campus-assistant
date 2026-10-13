@@ -10,7 +10,6 @@ import {
   type POI,
 } from "../services/api";
 import type { CategoryKey } from "../lib/categories";
-import { logEvent } from "../lib/session";
 import CategoryFilterBar from "./CategoryFilterBar";
 import CategoryBadge from "./CategoryBadge";
 import PoiDetailPanel from "./PoiDetailPanel";
@@ -162,15 +161,7 @@ export default function PoiListClient() {
                 filtered.map((poi) => (
                   <tr
                     key={poi.id}
-                    onClick={() => {
-                      setSelectedPoiId(poi.id);
-                      logEvent({
-                        eventType: "poi_selected",
-                        poiId: poi.id,
-                        lat: Number(poi.lat),
-                        lon: Number(poi.lon),
-                      });
-                    }}
+                    onClick={() => setSelectedPoiId(poi.id)}
                     className={`cursor-pointer border-t border-zinc-100 hover:bg-zinc-50 ${
                       poi.hidden ? "opacity-60" : ""
                     }`}
