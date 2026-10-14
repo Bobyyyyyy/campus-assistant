@@ -6,8 +6,7 @@ import L from "leaflet";
 import "leaflet.heat";
 
 /**
- * Adds a leaflet.heat layer (blue to red gradient) to the map and removes it when the points change or on unmount.
- * Must be rendered inside a MapContainer.
+ * Draws a heat layer on the map and removes it when the points change or the component unmounts.
  * @param props.points list of [lat, lon, intensity]
  * @returns nothing (side effect only)
  */

@@ -3,7 +3,7 @@
 import { CATEGORIES, type CategoryKey } from "../lib/categories";
 
 /**
- * Bar of category chips: highlights the selected category and notifies the parent when another one is chosen.
+ * Highlights the selected one and tells the parent when another one is picked.
  * @param props.selected key of the active category
  * @param props.onSelect called with the key of the clicked category
  * @returns the filter bar

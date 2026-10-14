@@ -6,7 +6,6 @@ import { useEffect, useMemo, useState } from "react";
 import { MdNearMe, MdMyLocation, MdAccessTime, MdGpsFixed } from "react-icons/md";
 import { getAllPOIs, type POI } from "../services/api";
 import type { CategoryKey } from "../lib/categories";
-import { logEvent } from "../lib/session";
 import { isOpenNow } from "../lib/openNow";
 import { haversineMeters } from "../lib/geo";
 import SearchBar from "./SearchBar";
@@ -32,8 +31,8 @@ const RADIUS_PRESETS = [
 ];
 
 /**
- * Map page: loads the visible POIs and filters them by category, name, "open now" and proximity (selectable radius).
- * Manages the position of the user and the detail panel.
+ * Main map page. Shows the visible POIs and lets the user filter them by category, name, opening hours and distance.
+ * It also handles the position of the user and the detail panel.
  * @returns the page content
  */
 export default function MapPageClient() {
@@ -77,7 +76,7 @@ export default function MapPageClient() {
   }, [pois, selectedCategory, search, openNowOnly, nearbyOnly, nearbyRadius, nearbyCenter]);
 
   /**
-   * Asks the browser for the position of the user and stores it.
+   * Asks the browser for the position of the user
    */
   function handleLocate() {
     if (!navigator.geolocation)
@@ -90,7 +89,7 @@ export default function MapPageClient() {
   }
 
   /**
-   * Turns the "Nelle vicinanze" filter on or off, asking for the position if it is not known yet.
+   * Turns the "Nelle vicinanze" filter on or off
    */
   function handleToggleNearby() {
     const next = !nearbyOnly;
@@ -99,22 +98,16 @@ export default function MapPageClient() {
   }
 
   /**
-   * Opens the detail panel of a POI and logs a poi_selected event at the POI location.
+   * Opens the detail panel of a POI.
    * @param poi the selected POI
-   */  
+   */
   function handleSelectPoi(poi: POI) {
     setSelectedPoiId(poi.id);
-    logEvent({
-      eventType: "poi_selected",
-      poiId: poi.id,
-      lat: Number(poi.lat),
-      lon: Number(poi.lon),
-    });
   }
 
   /**
-   * Navigates to /suggerimenti with the position of the user, or without coordinates if it is not available.
-   */  
+   * Goes to the suggestions page, passing the position of the user when it is available.
+   */
   function handleNearbySuggestions() {
     if (userLocation) {
       router.push(`/suggerimenti?lat=${userLocation[0]}&lon=${userLocation[1]}`);

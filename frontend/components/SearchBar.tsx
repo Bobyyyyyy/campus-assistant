@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Controlled search field overlaid on the map.
+ * Search field shown over the map.
  * @param props.value current text
  * @param props.onChange called with the new text on every keystroke
  * @returns the search field

@@ -1,5 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { createUser, postEvent, type EventType } from "./api";
+import { createUser, postEvent, userExists, type EventType } from "./api";
 
 const USER_ID_KEY = "userId";
 const USER_NAME_KEY = "userName";
@@ -18,6 +18,27 @@ export async function getSavedUser(): Promise<{ id: string; name: string } | nul
 
 
 /**
+ * Returns the saved user after checking that the server still knows it. If the server answers that the user does
+ * not exist (e.g. the database was recreated), the local data is deleted so that the app asks to register again.
+ * If the server cannot be reached the saved user is kept, to let the app work offline.
+ * @returns the user name and ID, or null if there is no valid user
+ */
+export async function getVerifiedUser(): Promise<{ id: string; name: string } | null> {
+  const user = await getSavedUser();
+  if (!user) return null;
+
+  try {
+    if (!(await userExists(user.id))) {
+      await clearAllLocalData();
+      return null;
+    }
+  } catch {
+    // offline or server error: keep the saved user
+  }
+  return user;
+}
+
+/**
  * 
  * @param name name of the user you want to register
  * @returns the id and the name of the registered user
@@ -31,11 +52,11 @@ export async function registerUser(name: string): Promise<{ id: string; name: st
 
 
 /**
- * remove user from AsyncStorage
+ * Deletes everything the app keeps on the device: the user, the preferences, the location settings
+ * and the offline cache (PoIs and geofences), so that the next user starts from scratch.
  */
-export async function clearUser(): Promise<void> {
-  await AsyncStorage.removeItem("userId");
-  await AsyncStorage.removeItem("userName");
+export async function clearAllLocalData(): Promise<void> {
+  await AsyncStorage.clear();
 }
 
 /**
@@ -87,4 +108,4 @@ export function logEvent(input: LogEventInput): void {
       });
     })
     .catch((err) => console.warn("Failed to log event:", err));
-}
+} 

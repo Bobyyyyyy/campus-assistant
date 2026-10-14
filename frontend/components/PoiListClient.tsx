@@ -10,15 +10,13 @@ import {
   type POI,
 } from "../services/api";
 import type { CategoryKey } from "../lib/categories";
-import { logEvent } from "../lib/session";
 import CategoryFilterBar from "./CategoryFilterBar";
 import CategoryBadge from "./CategoryBadge";
 import PoiDetailPanel from "./PoiDetailPanel";
 import PoiFormModal from "./PoiFormModal";
 
 /**
- * Table of POIs with search by name, category filter and CRUD (create, edit, delete).
- * Requests are debounced by 250 ms and use the endpoint matching the active filter.
+ * Table of POIs with search by name, category filter and create, edit and delete actions.
  * @returns the page content
  */
 export default function PoiListClient() {
@@ -68,9 +66,9 @@ export default function PoiListClient() {
   }, [search, category, refreshKey]);
 
   /**
-   * Asks for confirmation, deletes a POI and reloads the list; shows the error if the deletion fails.
+   * Asks for confirmation, deletes the POI and reloads the list
    * @param poi the POI to delete
-   */  
+   */
   function handleDelete(poi: POI) {
     if (!confirm(`Eliminare "${poi.name}"? L'operazione non è reversibile.`)) return;
     setDeleteError(null);
@@ -162,15 +160,7 @@ export default function PoiListClient() {
                 filtered.map((poi) => (
                   <tr
                     key={poi.id}
-                    onClick={() => {
-                      setSelectedPoiId(poi.id);
-                      logEvent({
-                        eventType: "poi_selected",
-                        poiId: poi.id,
-                        lat: Number(poi.lat),
-                        lon: Number(poi.lon),
-                      });
-                    }}
+                    onClick={() => setSelectedPoiId(poi.id)}
                     className={`cursor-pointer border-t border-zinc-100 hover:bg-zinc-50 ${
                       poi.hidden ? "opacity-60" : ""
                     }`}

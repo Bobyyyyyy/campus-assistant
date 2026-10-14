@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { Stack, useRouter } from "expo-router";
 import { MaterialIcons } from "@expo/vector-icons";
-import { getSavedUser } from "../src/services/user";
+import { getVerifiedUser } from "../src/services/user";
 import { useNotificationCenter } from "../src/hooks/useNotificationCenter";
 import LoadingView from "../src/components/LoadingView";
 
@@ -18,6 +18,12 @@ function notificationText(
     const event = notification.transition === "enter" ? "Entry detected" : "Exit detected";
     return `Rule "${notification.geofence.name}": ${event}`;
   }
+  if (notification.late && notification.distance != null && notification.walkMinutes != null) {
+    return (
+      `You're running late for ${notification.event.title}: ${Math.round(notification.distance)} m away, ` +
+      `about ${notification.walkMinutes} min on foot, ${notification.minutesLeft} min left`
+    );
+  }
   const distancePart =
     notification.distance != null ? ` · ${Math.round(notification.distance)} m away` : "";
   return `${notification.event.title} in ${notification.minutesLeft} min${distancePart}`;
@@ -30,7 +36,7 @@ function notificationIcon(
   if (notification.kind === "geofence") {
     return notification.transition === "enter" ? "login" : "logout";
   }
-  return "event";
+  return notification.late ? "warning" : "event";
 }
 
 export default function RootLayout() {
@@ -40,9 +46,9 @@ export default function RootLayout() {
   const { notification, dismiss } = useNotificationCenter();
 
   useEffect(() => {
-    getSavedUser()
+    getVerifiedUser()
       .then((user) => setHasUser(user !== null))
-      .catch((err) => console.log("getSavedUser ERROR:", err))
+      .catch((err) => console.log("getVerifiedUser ERROR:", err))
       .finally(() => setChecking(false));
   }, []);
 

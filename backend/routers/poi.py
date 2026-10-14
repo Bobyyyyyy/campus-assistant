@@ -5,6 +5,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from database import get_db
 from models.poi import POI
+from models.geofence import Geofence
 from utils import Category, is_open_now
 
 router = APIRouter(prefix="/poi", tags=["poi"])
@@ -74,54 +75,62 @@ def get_pois_by_name(
     return [dict(r) for r in rows]
 
 
-
-@router.get("/by-address")
-def get_pois_by_address(
-    address: str = Query(..., description="Address to filter by"),
-    db: Session = Depends(get_db),
-):
-    query = text("""
-        SELECT id, name, category, address, hidden,
-               ST_Y(geom::geometry) AS lat,
-               ST_X(geom::geometry) AS lon
-        FROM poi
-        WHERE address ILIKE '%' || :address || '%'
-    """)
-    rows = db.execute(query, {"category": address}).mappings().all()
-    return [dict(r) for r in rows]
-
-
-
 @router.get("/nearby")
 def poi_nearby(
-    lat: float = Query(..., description="User latitude"),
-    lon: float = Query(..., description="User longitude"),
-    radius: float = Query(1000, description="Search radius in meters"),
+    lat: float | None = Query(None, description="User latitude (not needed with geofence_id)"),
+    lon: float | None = Query(None, description="User longitude (not needed with geofence_id)"),
+    radius: float = Query(1000, description="Search radius in meters (ignored with geofence_id)"),
     preferred_category: str | None = Query(None, description="User's preferred category"),
+    geofence_id: int | None = Query(None, description="Search inside this geofence (circle or polygon) instead of around lat/lon"),
     db: Session = Depends(get_db),
 ):
     """
     Return nearby POIs ranked by relevance.
     Relevance tiers (in order): preferred category first, then open POIs,
     then by ascending distance.
+    With geofence_id the POIs are the ones inside the geofence (ST_Covers) and the distance
+    is measured from its center.
     """
-    query = text("""
-        SELECT id, name, category, address, hours,
-               ST_Y(geom::geometry) AS lat,
-               ST_X(geom::geometry) AS lon,
-               ST_Distance(geom, ST_MakePoint(:lon, :lat)::geography) AS distance_m
-        FROM poi
-        WHERE hidden = false
-          AND ST_DWithin(geom, ST_MakePoint(:lon, :lat)::geography, :radius)
-        ORDER BY distance_m
-    """)
-    rows = db.execute(query, {"lat": lat, "lon": lon, "radius": radius}).mappings().all()
+    if geofence_id is not None:
+        if db.query(Geofence).filter(Geofence.id == geofence_id).first() is None:
+            raise HTTPException(status_code=404, detail="Geofence not found")
+
+        query = text("""
+            WITH area AS (
+                SELECT geom, ST_Centroid(geom::geometry)::geography AS center
+                FROM geofences
+                WHERE id = :geofence_id
+            )
+            SELECT p.id, p.name, p.category, p.address, p.hours,
+                   ST_Y(p.geom::geometry) AS lat,
+                   ST_X(p.geom::geometry) AS lon,
+                   ST_Distance(p.geom, area.center) AS distance_m
+            FROM poi p, area
+            WHERE p.hidden = false
+              AND ST_Covers(area.geom, p.geom)
+            ORDER BY distance_m
+        """)
+        rows = db.execute(query, {"geofence_id": geofence_id}).mappings().all()
+    else:
+        if lat is None or lon is None:
+            raise HTTPException(status_code=422, detail="lat and lon are required without geofence_id")
+
+        query = text("""
+            SELECT id, name, category, address, hours,
+                   ST_Y(geom::geometry) AS lat,
+                   ST_X(geom::geometry) AS lon,
+                   ST_Distance(geom, ST_MakePoint(:lon, :lat)::geography) AS distance_m
+            FROM poi
+            WHERE hidden = false
+              AND ST_DWithin(geom, ST_MakePoint(:lon, :lat)::geography, :radius)
+            ORDER BY distance_m
+        """)
+        rows = db.execute(query, {"lat": lat, "lon": lon, "radius": radius}).mappings().all()
 
     results = []
     for r in rows:
         d = dict(r)
         d["open_now"] = is_open_now(r["hours"])
-        # Is this POI in the user's preferred category?
         d["is_preferred"] = (
             preferred_category is not None and r["category"] == preferred_category
         )
@@ -135,11 +144,10 @@ def poi_nearby(
         d["reason"] = reasons[0] 
         results.append(d)
 
-    # Three-tier ordering: preferred first, then open, then by distance
     results.sort(key=lambda p: (
-        not p["is_preferred"],   # preferred category first
-        not p["open_now"],       # open before closed
-        p["distance_m"],         # nearest first
+        not p["is_preferred"],   
+        not p["open_now"],       
+        p["distance_m"],         
     ))
 
     return results

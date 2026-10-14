@@ -9,9 +9,8 @@ import { poiMarkerIcon, userLocationIcon } from "../lib/markerIcon";
 const BOLOGNA_CENTER: [number, number] = [44.4949, 11.3426];
 
 /**
- * Moves the map to the position of the user (zoom 16) whenever it changes. Must be rendered inside a MapContainer.
- * @param props.location [lat, lon] of the user, or null for no movement
- * @returns nothing (side effect only)
+ * Keeps the map on the user: it flies to their position whenever it changes
+ * @param props.location [lat, lon] of the user
  */
 function RecenterOnLocation({ location }: { location: [number, number] | null }) {
   const map = useMap();
@@ -22,10 +21,9 @@ function RecenterOnLocation({ location }: { location: [number, number] | null })
 }
 
 /**
- * Leaflet map of the main page: POI markers with popups, user marker and optional search radius circle.
- * Loaded with next/dynamic (ssr: false) because Leaflet needs the browser.
+ * Map of the main page: draws the POI markers with their popups, the user position and the search radius.
  * @param props.pois POIs to draw
- * @param props.userLocation [lat, lon] of the user, or null if unknown
+ * @param props.userLocation [lat, lon] of the user
  * @param props.onSelectPoi called with the POI when "Mostra di più" is clicked in its popup
  * @param props.radiusCircle optional circle { center, radius in meters } to draw
  * @returns the map

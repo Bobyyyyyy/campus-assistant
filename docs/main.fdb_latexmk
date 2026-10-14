@@ -1,7 +1,7 @@
 # Fdb version 4
-["pdflatex"] 1791728866.41971 "/home/alessandro/campus-assistant/docs/main.tex" "main.pdf" "main" 1791728867.51688 0
+["pdflatex"] 1791902705.15968 "/home/alessandro/campus-assistant/docs/main.tex" "main.pdf" "main" 1791902706.68329 0
   "/etc/texmf/web2c/texmf.cnf" 1774907932.55747 475 c0e671620eb5563b2130f56340a5fde8 ""
-  "/home/alessandro/campus-assistant/docs/main.tex" 1791728863.81058 26849 ed6ca1352ab6197dd45e075703d40829 ""
+  "/home/alessandro/campus-assistant/docs/main.tex" 1791902704.67899 30681 5954b72bbfe85290ddde9e0759b0025d ""
   "/usr/share/texlive/texmf-dist/fonts/enc/dvips/base/8r.enc" 1165713224 4850 80dc9bab7f31fb78a000ccfed0e27cab ""
   "/usr/share/texlive/texmf-dist/fonts/map/fontname/texfonts.map" 1577235249 3524 cb3e574dea2d1052e39280babc910dc8 ""
   "/usr/share/texlive/texmf-dist/fonts/tfm/adobe/courier/pcrr8r.tfm" 1136768653 1292 bd42be2f344128bff6d35d98474adfe3 ""
@@ -204,8 +204,10 @@
   "images/screenshots_app/mobile4.jpeg" 1791728154 131188 b283e9f96d5ed9845fa4a068ef7de368 ""
   "images/screenshots_app/mobile5.jpeg" 1791728154 81789 dc561238601821dd9c0f595504165879 ""
   "images/screenshots_app/mobile6.jpeg" 1791728747.95827 96978 284b434f963c472f754e272192fd439e ""
-  "main.aux" 1791728867.43784 5373 06c117f12f08f6508a34e213395f6382 "pdflatex"
-  "main.tex" 1791728863.81058 26849 ed6ca1352ab6197dd45e075703d40829 ""
+  "images/screenshots_app/mobile7.jpeg" 1791729258.47406 91810 db02f62643212cfa9a2cb1b99d870c12 ""
+  "images/screenshots_app/mobile8.jpeg" 1791729425.02129 274509 f8cde54d8951d0b146d0351ca042bfbd ""
+  "main.aux" 1791902706.58833 5923 f0d782773b260ae4e5f102a3be7a9924 "pdflatex"
+  "main.tex" 1791902704.67899 30681 5954b72bbfe85290ddde9e0759b0025d ""
   (generated)
   "main.aux"
   "main.log"

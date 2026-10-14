@@ -14,11 +14,12 @@ import { MaterialIcons } from "@expo/vector-icons";
 import {
   createGeofence,
   deleteGeofence,
-  getAllGeofences,
+  getUserGeofences,
   type Geofence,
   type GeofenceShape,
   type POI,
 } from "../src/services/api";
+import { getSavedUser } from "../src/services/user";
 import { loadCache, saveCache } from "../src/lib/offlineCache";
 import LoadingView from "../src/components/LoadingView";
 import PoiPicker from "../src/components/PoiPicker";
@@ -77,7 +78,11 @@ export default function GeofencesScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      getAllGeofences()
+      getSavedUser()
+        .then((user) => {
+          if (!user) throw new Error("No saved user");
+          return getUserGeofences(user.id);
+        })
         .then((data) => {
           setGeofences(data);
           saveCache(GEOFENCE_CACHE_KEY, data);
@@ -155,7 +160,11 @@ export default function GeofencesScreen() {
     setSaving(true);
     setFormError(null);
     try {
+      const user = await getSavedUser();
+      if (!user) throw new Error("No saved user");
+
       const created = await createGeofence({
+        user_id: user.id,
         name: name.trim(),
         poi_id: selectedPoi?.id ?? null,
         shape,

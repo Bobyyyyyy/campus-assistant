@@ -20,7 +20,7 @@ import ScreenHeader from "../src/components/ScreenHeader";
 
 const POI_CACHE_KEY = "pois";
 const RADIUS_M = 1000;
-const MAX_LOGGED_SUGGESTIONS = 20;
+const MAX_LOGGED_SUGGESTIONS = 5;
 
 /**
  * Offline fallback for the backend nearby ranking: computes distance, open
@@ -75,13 +75,10 @@ export default function NearbyScreen() {
   useEffect(() => {
     (async () => {
       try {
-        // `local` is used for on-device computations (offline ranking), `sent` is
-        // what leaves the device: the nearby query and the logged events.
         let local: Coords;
         let sent: Coords;
 
         if (lat && lon) {
-          // Venue of an event, not the user's position: nothing to protect.
           local = { lat: Number(lat), lon: Number(lon) };
           sent = local;
         } else {

@@ -3,20 +3,19 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { MdMyLocation, MdSearch, MdStar } from "react-icons/md";
-import { getNearby, getUser, type NearbyPOI } from "../services/api";
+import { getGeofences, getNearby, type Geofence, type NearbyPOI } from "../services/api";
 import { CATEGORIES } from "../lib/categories";
 import { reasonLabel } from "../lib/reason";
-import { getOrCreateDashboardUserId, logEvent } from "../lib/session";
 import CategoryBadge from "./CategoryBadge";
 import PoiDetailPanel from "./PoiDetailPanel";
+import AreaPicker from "./AreaPicker";
 
 const BOLOGNA_CENTER = { lat: 44.4949, lon: 11.3426 };
 const PREFERRABLE_CATEGORIES = CATEGORIES.filter((c) => c.key !== "all");
-const MAX_LOGGED_SUGGESTIONS = 20;
 
 /**
- * Suggestions page: the user sets a position and a preferred category, queries /poi/nearby and
- * sees distance, open/closed status and reason of every result. "lat" and "lon" in the URL pre-fill the position.
+ * Page that simulates the ranking of the suggestions: the admin picks a position on the map,
+ * a radius and a preferred category, and sees every result with distance, open status and reason.
  * @returns the page content
  */
 export default function SuggestionsClient() {
@@ -26,6 +25,9 @@ export default function SuggestionsClient() {
 
   const [lat, setLat] = useState(initialLat ?? String(BOLOGNA_CENTER.lat));
   const [lon, setLon] = useState(initialLon ?? String(BOLOGNA_CENTER.lon));
+  const [radius, setRadius] = useState("1000");
+  const [geofences, setGeofences] = useState<Geofence[]>([]);
+  const [geofenceId, setGeofenceId] = useState("");
   const [preferredCategory, setPreferredCategory] = useState("");
   const [results, setResults] = useState<NearbyPOI[]>([]);
   const [loading, setLoading] = useState(false);
@@ -33,49 +35,65 @@ export default function SuggestionsClient() {
   const [selectedPoiId, setSelectedPoiId] = useState<number | null>(null);
 
   /**
-   * Runs the search and logs a suggestion_shown event for the first 20 results.
-   * @param categoryOverride category to use instead of the one in the state (avoids stale state)
-   * @param coordsOverride coordinates to use instead of the ones in the form (avoids stale state)
-   */  
-  function runSearch(categoryOverride?: string, coordsOverride?: { lat: number; lon: number }) {
+   * Searches the POIs with the position and category in the form, or inside the chosen geofence.
+   * @param categoryOverride category to use instead of the one in the state
+   * @param coordsOverride coordinates to use instead of the ones in the form
+   * @param geofenceOverride geofence to use instead of the one in the state
+   */
+  function runSearch(
+    categoryOverride?: string,
+    coordsOverride?: { lat: number; lon: number },
+    geofenceOverride?: Geofence | null
+  ) {
     const category = categoryOverride !== undefined ? categoryOverride : preferredCategory;
+    const geofence = geofenceOverride !== undefined ? geofenceOverride : selectedGeofence;
+
     const latNum = coordsOverride ? coordsOverride.lat : Number(lat);
     const lonNum = coordsOverride ? coordsOverride.lon : Number(lon);
-    if (Number.isNaN(latNum) || Number.isNaN(lonNum)) {
+    if (!geofence && (Number.isNaN(latNum) || Number.isNaN(lonNum))) {
       setError("Coordinate non valide");
       return;
     }
     setLoading(true);
     setError(null);
-    getNearby(latNum, lonNum, category || null)
+    getNearby(latNum, lonNum, category || null, Number(radius) || 1000, geofence?.id ?? null)
       .then((data) => {
         setResults(data);
-        for (const poi of data.slice(0, MAX_LOGGED_SUGGESTIONS)) {
-          logEvent({
-            eventType: "suggestion_shown",
-            poiId: poi.id,
-            reason: poi.reason,
-            lat: latNum,
-            lon: lonNum,
-          });
-        }
       })
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
   }
 
   /**
-   * Opens the detail panel of a POI and logs a poi_selected event at the POI location.
+   * Selects a geofence
+   * @param id id of the geofence as a string; empty for none
+   */
+  function handleGeofenceChange(id: string) {
+    setGeofenceId(id);
+    runSearch(undefined, undefined, geofences.find((g) => String(g.id) === id) ?? null);
+  }
+
+  /**
+   * Takes the position from a map click and searches.
+   * @param pickedLat latitude of the click
+   * @param pickedLon longitude of the click
+   */
+  function handleMapPick(pickedLat: number, pickedLon: number) {
+    setLat(pickedLat.toFixed(5));
+    setLon(pickedLon.toFixed(5));
+    runSearch(undefined, { lat: pickedLat, lon: pickedLon });
+  }
+
+  const selectedGeofence = geofences.find((g) => String(g.id) === geofenceId) ?? null;
+  const center: [number, number] | null =
+    Number.isFinite(Number(lat)) && Number.isFinite(Number(lon)) ? [Number(lat), Number(lon)] : null;
+
+  /**
+   * Opens the detail panel of a POI.
    * @param poi the selected result
-   */  
+   */
   function handleSelectPoi(poi: NearbyPOI) {
     setSelectedPoiId(poi.id);
-    logEvent({
-      eventType: "poi_selected",
-      poiId: poi.id,
-      lat: Number(poi.lat),
-      lon: Number(poi.lon),
-    });
   }
 
   const didInit = useRef(false);
@@ -86,19 +104,16 @@ export default function SuggestionsClient() {
 
     didInit.current = true;
 
-    getOrCreateDashboardUserId()
-      .then((id) => getUser(id))
-      .then((profile) => {
-        const category = profile.preferred_category ?? "";
-        setPreferredCategory(category);
-        runSearch(category);
-      })
-      .catch(() => runSearch());
+    getGeofences()
+      .then(setGeofences)
+      .catch(() => setGeofences([]));
+
+    runSearch();
   }, []);
 
   /**
-   * Gets the position from the browser and searches right away with those coordinates.
-   */  
+   * Takes the position from the browser and searches with it.
+   */
   function handleLocate() {
     if (!navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition(
@@ -122,23 +137,32 @@ export default function SuggestionsClient() {
         
         <div className="mb-5 flex flex-wrap items-end gap-3 rounded-lg border border-zinc-200 bg-zinc-50 p-4">
           <div className="flex flex-col gap-1">
-            <label className="text-xs font-semibold text-zinc-500">Latitudine</label>
-            <input
-              type="text"
-              value={lat}
-              onChange={(e) => setLat(e.target.value)}
-              className="h-10 w-36 rounded-lg border border-zinc-300 px-3 text-sm outline-none focus:border-[#0077cc]"
-            />
+            <label className="text-xs font-semibold text-zinc-500">Area</label>
+            <select
+              value={geofenceId}
+              onChange={(e) => handleGeofenceChange(e.target.value)}
+              className="h-10 w-52 rounded-lg border border-zinc-300 px-3 text-sm outline-none focus:border-[#0077cc]"
+            >
+              <option value="">Posizione sulla mappa</option>
+              {geofences.map((g) => (
+                <option key={g.id} value={g.id}>
+                  Geofence: {g.name} ({g.shape === "circle" ? "cerchio" : "poligono"}){g.user_name ? ` - ${g.user_name}` : ""}
+                </option>
+              ))}
+            </select>
           </div>
-          <div className="flex flex-col gap-1">
-            <label className="text-xs font-semibold text-zinc-500">Longitudine</label>
-            <input
-              type="text"
-              value={lon}
-              onChange={(e) => setLon(e.target.value)}
-              className="h-10 w-36 rounded-lg border border-zinc-300 px-3 text-sm outline-none focus:border-[#0077cc]"
-            />
-          </div>
+          {!geofenceId && (
+            <div className="flex flex-col gap-1">
+              <label className="text-xs font-semibold text-zinc-500">Raggio (m)</label>
+              <input
+                type="number"
+                min={50}
+                value={radius}
+                onChange={(e) => setRadius(e.target.value)}
+                className="h-10 w-28 rounded-lg border border-zinc-300 px-3 text-sm outline-none focus:border-[#0077cc]"
+              />
+            </div>
+          )}
           <div className="flex flex-col gap-1">
             <label className="text-xs font-semibold text-zinc-500">Categoria preferita</label>
             <select
@@ -170,6 +194,22 @@ export default function SuggestionsClient() {
             <MdSearch size={16} />
             Cerca
           </button>
+
+          <div className="basis-full">
+            <p className="mb-2 text-xs text-zinc-500">
+              {selectedGeofence
+                ? selectedGeofence.shape === "circle"
+                  ? "PoI dentro il cerchio del geofence, con la distanza dal suo centro."
+                  : "PoI dentro il poligono del geofence, con la distanza dal suo centro."
+                : `Clicca sulla mappa per scegliere la posizione (${lat}, ${lon}): la ricerca parte subito.`}
+            </p>
+            <AreaPicker
+              center={center}
+              radius={Number(radius) || null}
+              geofence={selectedGeofence}
+              onPick={selectedGeofence ? undefined : handleMapPick}
+            />
+          </div>
         </div>
 
         {error && (

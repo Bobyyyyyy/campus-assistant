@@ -52,6 +52,7 @@ export type GeofenceShape = "circle" | "polygon";
 
 export type Geofence = {
   id: number;
+  user_id: string;
   name: string;
   poi_id: number | null;
   shape: GeofenceShape;
@@ -62,6 +63,7 @@ export type Geofence = {
 };
 
 export type GeofenceInput = {
+  user_id: string;
   name: string;
   poi_id?: number | null;
   shape: GeofenceShape;
@@ -75,10 +77,11 @@ export type GeofenceInput = {
 
 /**
  * 
- * @returns a list of all geofences
+ * @param userId identifier of the user
+ * @returns the geofences of the given user
  */
-export async function getAllGeofences(): Promise<Geofence[]> {
-  const res = await fetch(`${API_BASE}/geofences/getall`);
+export async function getUserGeofences(userId: string): Promise<Geofence[]> {
+  const res = await fetch(`${API_BASE}/geofences/user/${userId}`);
   if (!res.ok) throw new Error(`Request failed: ${res.status}`);
   return res.json();
 }
@@ -199,6 +202,19 @@ export async function getAllPOIs(): Promise<POI[]> {
   const res = await fetch(`${API_BASE}/poi/getall`);
   if (!res.ok) throw new Error(`Request failed: ${res.status}`);
   return res.json();
+}
+
+/**
+ * Checks whether a user is still registered on the server (e.g. the database may have been recreated).
+ * @param userId identifier of the user
+ * @returns false only if the server answers that the user does not exist
+ * @throws if the server cannot be reached or answers with another error
+ */
+export async function userExists(userId: string): Promise<boolean> {
+  const res = await fetch(`${API_BASE}/users/${userId}`);
+  if (res.status === 404) return false;
+  if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+  return true;
 }
 
 /**

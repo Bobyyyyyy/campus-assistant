@@ -1,5 +1,5 @@
 /**
- * Translates the reason of a suggestion into readable text; unknown values are returned as they are.
+ * Turns the reason of a suggestion into readable text
  * @param reason reason code (preferred_category, open, nearby)
  * @returns the label to show
  */

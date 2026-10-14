@@ -5,7 +5,6 @@ import { haversineMeters } from "./geo";
  * Client-side checking for geofences
  */
 
-
 /** Ray-casting point-in-polygon test. `polygon` is a list of [lat, lon]. */
 function isInsidePolygon(lat: number, lon: number, polygon: [number, number][]): boolean {
   let inside = false;

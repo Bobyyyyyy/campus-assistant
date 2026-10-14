@@ -1,7 +1,7 @@
 const EARTH_RADIUS_M = 6371000;
 
 /**
- * Computes the distance between two coordinates with the Haversine formula (Earth radius 6371 km).
+ * Distance between two coordinates, computed with the Haversine formula.
  * @param lat1 latitude of the first point
  * @param lon1 longitude of the first point
  * @param lat2 latitude of the second point

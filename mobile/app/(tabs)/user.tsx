@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
-import { getSavedUser, clearUser, savePreferredCategory, getPreferredCategory } from "../../src/services/user";
+import { getSavedUser, clearAllLocalData, savePreferredCategory, getPreferredCategory } from "../../src/services/user";
 import { updatePreferredCategory } from "../../src/services/api";
 import LoadingView from "../../src/components/LoadingView";
 import { CATEGORIES } from "../../src/lib/categories";
@@ -37,9 +37,11 @@ export default function UserScreen() {
   }
 
 
+  /**
+   * Deletes all the local data (user, preferences, location settings, offline cache) and goes back to the welcome screen.
+   */
   async function handleReset() {
-    await clearUser();
-    await savePreferredCategory(null);
+    await clearAllLocalData();
     router.replace("/");  
   }
 

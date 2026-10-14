@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   View,
   Text,
@@ -10,7 +10,7 @@ import {
   Alert,
   Platform,
 } from "react-native";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { MaterialIcons } from "@expo/vector-icons";
 import DateTimePicker, { DateTimePickerEvent } from "@react-native-community/datetimepicker";
 import {
@@ -25,6 +25,7 @@ import {
 import { getSavedUser } from "../../src/services/user";
 import { getCurrentLocation } from "../../src/services/location";
 import { haversineMeters } from "../../src/lib/geo";
+import { isRunningLate, walkingMinutes } from "../../src/lib/lateness";
 import { colorForCategory, labelForCategory } from "../../src/lib/categories";
 import { formatDateTime, formatPickerValue } from "../../src/lib/dateFormat";
 import LoadingView from "../../src/components/LoadingView";
@@ -32,12 +33,10 @@ import PoiPicker from "../../src/components/PoiPicker";
 
 /**
  * Calendar screen: the user's personal schedule. It shows the next event with a
- * live countdown, directions and a "you might be late" warning, a form to add
+ * live countdown, directions and a "you might be late" warning (the distance is measured automatically), a form to add
  * events (optionally linked to a PoI) and the list of all events with delete.
  */
 
-const NEAR_START_MINUTES = 20;
-const FAR_DISTANCE_M = 300;
 
 /**
  * Minutes left before an event starts.
@@ -63,6 +62,8 @@ function countdownLabel(iso: string, now: number): string {
   const rest = minutes % 60;
   return `in ${hours}h${rest > 0 ? ` ${rest}m` : ""}`;
 }
+
+const DISTANCE_REFRESH_MS = 30000;
 
 type PickerTarget = "start" | "end" | null;
 
@@ -101,8 +102,7 @@ export default function CalendarScreen() {
   }, []);
 
   /**
-   * Reloads the next event and the full event list from the backend and
-   * clears the last distance check, which no longer applies.
+   * Reloads the next event and the full event list from the backend.
    * @param id id of the current user
    */
   function refresh(id: string) {
@@ -110,7 +110,6 @@ export default function CalendarScreen() {
       .then(([next, list]) => {
         setNextEvent(next);
         setEvents(list);
-        setDistance(null);
       })
       .catch((err) => setError(err.message));
   }
@@ -234,22 +233,38 @@ export default function CalendarScreen() {
     ]);
   }
 
+  const venueLat = nextEvent?.lat ?? null;
+  const venueLon = nextEvent?.lon ?? null;
+
   /**
-   * Measures the distance between the user's current location (real, simulated
-   * or privacy-protected) and the place of the next event.
+   * Measures the distance between the user's current location (real or simulated, the exact one since the
+   * calculation stays on the device) and the place of the next event; without a place there is nothing to measure.
    */
-  async function handleCheckDistance() {
-    if (!nextEvent?.lat || !nextEvent?.lon) return;
+  const updateDistance = useCallback(async () => {
+    if (venueLat === null || venueLon === null) {
+      setDistance(null);
+      return;
+    }
     setLocating(true);
     try {
       const loc = await getCurrentLocation();
-      setDistance(haversineMeters(loc.lat, loc.lon, nextEvent.lat, nextEvent.lon));
+      setDistance(haversineMeters(loc.lat, loc.lon, venueLat, venueLon));
     } catch (err) {
       console.log("Failed to get location:", err);
     } finally {
       setLocating(false);
     }
-  }
+  }, [venueLat, venueLon]);
+
+  // Measures the distance when the tab is opened or the next event changes, and every 30 s while the tab is
+  // shown, so that the late warning follows the user (the position is a local read: nothing is sent to the server).
+  useFocusEffect(
+    useCallback(() => {
+      updateDistance();
+      const interval = setInterval(updateDistance, DISTANCE_REFRESH_MS);
+      return () => clearInterval(interval);
+    }, [updateDistance])
+  );
 
   /**
    * Opens Google Maps with directions to the place of the next event.
@@ -270,8 +285,9 @@ export default function CalendarScreen() {
     router.push(`/nearby?lat=${nextEvent.lat}&lon=${nextEvent.lon}`);
   }
 
-  const isSoon = nextEvent ? minutesUntil(nextEvent.start_time, now) <= NEAR_START_MINUTES : false;
-  const isFar = distance !== null && distance > FAR_DISTANCE_M;
+  // Same rule of the late notification: the walking time to the room is longer than the time left
+  const isLate =
+    nextEvent !== null && distance !== null && isRunningLate(distance, minutesUntil(nextEvent.start_time, now));
 
   if (loading) return <LoadingView />;
 
@@ -328,16 +344,19 @@ export default function CalendarScreen() {
                   {nextEvent.poi_name ? ` · ${nextEvent.poi_name}` : ""}
                 </Text>
 
-                {isSoon && isFar && (
+                {isLate && (
                   <View style={styles.warningBox}>
                     <MaterialIcons name="warning" size={16} color="#92620a" />
                     <Text style={styles.warningText}>
-                      You're {Math.round(distance!)} m from the room and the event starts{" "}
-                      {countdownLabel(nextEvent.start_time, now)}: you might be late.
+                      You're {Math.round(distance!)} m from the room, about {walkingMinutes(distance!)} min on foot,
+                      and the event starts {countdownLabel(nextEvent.start_time, now)}: you might be late.
                     </Text>
                   </View>
                 )}
-                {distance !== null && !isFar && (
+                {distance === null && locating && venueLat !== null && (
+                  <Text style={styles.distanceMeasuring}>Measuring distance...</Text>
+                )}
+                {distance !== null && !isLate && (
                   <Text style={styles.distanceOk}>
                     You're about {Math.round(distance)} m from the room.
                   </Text>
@@ -354,18 +373,6 @@ export default function CalendarScreen() {
                     <TouchableOpacity style={styles.secondaryButton} onPress={openNearby}>
                       <MaterialIcons name="near-me" size={16} color="#333" />
                       <Text style={styles.secondaryButtonText}>Nearby services</Text>
-                    </TouchableOpacity>
-                  )}
-                  {nextEvent.lat && nextEvent.lon && (
-                    <TouchableOpacity
-                      style={styles.secondaryButton}
-                      onPress={handleCheckDistance}
-                      disabled={locating}
-                    >
-                      <MaterialIcons name="my-location" size={16} color="#333" />
-                      <Text style={styles.secondaryButtonText}>
-                        {locating ? "Locating..." : "Check distance"}
-                      </Text>
                     </TouchableOpacity>
                   )}
                 </View>
@@ -495,6 +502,7 @@ const styles = StyleSheet.create({
   },
   warningText: { flex: 1, color: "#92620a", fontSize: 13 },
   distanceOk: { color: "#1a7a3a", fontSize: 13, marginTop: 8 },
+  distanceMeasuring: { color: "#777", fontSize: 13, marginTop: 8 },
   actionsRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12 },
   primaryButton: {
     flexDirection: "row",

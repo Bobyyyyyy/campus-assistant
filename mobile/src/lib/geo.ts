@@ -1,6 +1,5 @@
 const EARTH_RADIUS_M = 6371000;
 
-
 /**
  * 
  * @param lat1 

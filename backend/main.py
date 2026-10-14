@@ -1,6 +1,5 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import text
 from database import Base, engine
 from models.poi import POI
 from models.event import Event
@@ -10,11 +9,6 @@ from models.geofence import Geofence
 from routers import poi, user, event, calendar_event, geofence
 
 Base.metadata.create_all(bind=engine)
-
-# indice spaziale GIST per query veloci sul raggio
-#with engine.connect() as conn:
-    #conn.execute(text("CREATE INDEX IF NOT EXISTS idx_poi_geom ON poi USING GIST (geom)"))
-    #conn.commit()
 
 app = FastAPI(title="CampusSense API")
 

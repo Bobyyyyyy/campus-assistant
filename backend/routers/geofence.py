@@ -1,14 +1,18 @@
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, model_validator
+from sqlalchemy import cast, func
 from sqlalchemy.orm import Session
+from geoalchemy2 import Geography
 from database import get_db
 from models.geofence import Geofence
 from models.poi import POI
+from models.user import User
 
 router = APIRouter(prefix="/geofences", tags=["geofences"])
 
 
 class GeofenceCreate(BaseModel):
+    user_id: str
     name: str
     poi_id: int | None = None
     shape: str  # "circle" | "polygon"
@@ -30,9 +34,26 @@ class GeofenceCreate(BaseModel):
         return self
 
 
-def to_dict(g: Geofence) -> dict:
+def build_area(payload: GeofenceCreate):
+    """
+    SQL expression of the area of a geofence, stored in its geom column.
+    A circle becomes a buffer of radius_m meters around the center; a polygon becomes a ring
+    made with its points [lat, lon], closed on the first point (WKT wants lon first, then lat).
+    """
+    if payload.shape == "circle":
+        center = func.ST_SetSRID(func.ST_MakePoint(payload.center_lon, payload.center_lat), 4326)
+        return func.ST_Buffer(cast(center, Geography), payload.radius_m)
+
+    ring = payload.points + [payload.points[0]]
+    coordinates = ", ".join(f"{lon} {lat}" for lat, lon in ring)
+    return func.ST_GeogFromText(f"SRID=4326;POLYGON(({coordinates}))")
+
+
+def to_dict(g: Geofence, user_name: str | None = None) -> dict:
     return {
         "id": g.id,
+        "user_id": g.user_id,
+        "user_name": user_name,
         "name": g.name,
         "poi_id": g.poi_id,
         "shape": g.shape,
@@ -45,17 +66,30 @@ def to_dict(g: Geofence) -> dict:
 
 @router.get("/getall")
 def get_all_geofences(db: Session = Depends(get_db)):
-    return [to_dict(g) for g in db.query(Geofence).all()]
+    """All the geofences of all the users, with the name of the owner (used by the dashboard)."""
+    rows = db.query(Geofence, User.name).join(User, Geofence.user_id == User.id).order_by(Geofence.id).all()
+    return [to_dict(g, user_name) for g, user_name in rows]
+
+
+@router.get("/user/{user_id}")
+def get_user_geofences(user_id: str, db: Session = Depends(get_db)):
+    """The geofences of one user (used by the mobile app)."""
+    geofences = db.query(Geofence).filter(Geofence.user_id == user_id).order_by(Geofence.id).all()
+    return [to_dict(g) for g in geofences]
 
 
 @router.post("/")
 def create_geofence(payload: GeofenceCreate, db: Session = Depends(get_db)):
+    if db.query(User).filter(User.id == payload.user_id).first() is None:
+        raise HTTPException(status_code=404, detail="User not found")
+
     if payload.poi_id is not None:
         poi = db.query(POI).filter(POI.id == payload.poi_id).first()
         if poi is None:
             raise HTTPException(status_code=404, detail="POI not found")
 
     geofence = Geofence(
+        user_id=payload.user_id,
         name=payload.name,
         poi_id=payload.poi_id,
         shape=payload.shape,
@@ -63,6 +97,7 @@ def create_geofence(payload: GeofenceCreate, db: Session = Depends(get_db)):
         center_lon=payload.center_lon,
         radius_m=payload.radius_m,
         points=payload.points,
+        geom=build_area(payload),
     )
     db.add(geofence)
     db.commit()

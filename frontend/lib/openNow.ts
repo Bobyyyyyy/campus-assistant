@@ -3,9 +3,9 @@ import type { Hours } from "../services/api";
 const DAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 
 /**
- * Tells whether a POI is open at a given instant, comparing the current HH:MM with the slots of that weekday.
- * @param hours opening hours of the POI; a missing value means always open
- * @param now instant to check, current time by default
+ * Checks whether a POI is open at a given time
+ * @param hours opening hours of the POI
+ * @param now time to check, the current time by default
  * @returns true if the POI is open
  */
 export function isOpenNow(hours: Hours | null | undefined, now: Date = new Date()): boolean {

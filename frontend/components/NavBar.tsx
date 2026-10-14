@@ -2,21 +2,18 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { MdMap, MdPlace, MdBarChart, MdPerson, MdWhatshot, MdEvent, MdShield } from "react-icons/md";
+import { MdMap, MdPlace, MdBarChart, MdWhatshot, MdListAlt } from "react-icons/md";
 
 const LINKS = [
   { href: "/", label: "Mappa", icon: MdMap },
   { href: "/poi", label: "Punti di interesse", icon: MdPlace },
-  { href: "/calendario", label: "Calendario", icon: MdEvent },
   { href: "/statistiche", label: "Statistiche", icon: MdBarChart },
   { href: "/analytics", label: "Analytics spaziale", icon: MdWhatshot },
-  { href: "/privacy", label: "Privacy", icon: MdShield },
-  { href: "/profilo", label: "Profilo", icon: MdPerson },
+  { href: "/eventi", label: "Registro eventi", icon: MdListAlt },
 ];
 
 /**
- * Top navigation bar with the links to every section, highlighting the current page.
- * To add a page, add an entry to the LINKS array.
+ * Top bar with a link to every section.
  * @returns the navigation bar
  */
 export default function NavBar() {
