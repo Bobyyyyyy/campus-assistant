@@ -36,9 +36,7 @@ class GeofenceCreate(BaseModel):
 
 def build_area(payload: GeofenceCreate):
     """
-    SQL expression of the area of a geofence, stored in its geom column.
-    A circle becomes a buffer of radius_m meters around the center; a polygon becomes a ring
-    made with its points [lat, lon], closed on the first point (WKT wants lon first, then lat).
+    SQL expression of the area of a geofence,
     """
     if payload.shape == "circle":
         center = func.ST_SetSRID(func.ST_MakePoint(payload.center_lon, payload.center_lat), 4326)
@@ -80,6 +78,7 @@ def get_user_geofences(user_id: str, db: Session = Depends(get_db)):
 
 @router.post("/")
 def create_geofence(payload: GeofenceCreate, db: Session = Depends(get_db)):
+    """Create a geofence for a user; its area is stored in the geom column as a PostGIS geography."""
     if db.query(User).filter(User.id == payload.user_id).first() is None:
         raise HTTPException(status_code=404, detail="User not found")
 
@@ -107,6 +106,7 @@ def create_geofence(payload: GeofenceCreate, db: Session = Depends(get_db)):
 
 @router.delete("/{geofence_id}")
 def delete_geofence(geofence_id: int, db: Session = Depends(get_db)):
+    """Delete a geofence."""
     geofence = db.query(Geofence).filter(Geofence.id == geofence_id).first()
     if geofence is None:
         raise HTTPException(status_code=404, detail="Geofence not found")

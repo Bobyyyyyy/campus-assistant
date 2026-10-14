@@ -25,6 +25,7 @@ class FeedbackUpdate(BaseModel):
 
 @router.post("/")
 def create_event(payload: EventCreate, db: Session = Depends(get_db)):
+    """Record a contextual event (suggestion shown, PoI selected, notification sent) of a user."""
     user = db.query(User).filter(User.id == payload.user_id).first()
     if user is None:
         raise HTTPException(status_code=404, detail="User not found")
@@ -55,8 +56,7 @@ def get_stats(
     db: Session = Depends(get_db),
 ):
     """
-    Aggregated stats over contextual events, for the analytics dashboard.
-    category/start_date/end_date and the area (lat+lon+radius or geofence_id) are all optional filters.
+    Aggregated stats over contextual events,
     When an area is given, area_comparison tells how many located events are inside and outside it.
     """
     start_ts = datetime.combine(start_date, time.min) if start_date else None
@@ -224,8 +224,7 @@ def list_events(
     db: Session = Depends(get_db),
 ):
     """
-    Log of the contextual events of all users, for the dashboard: when, who, which POI,
-    in which context and why. Returns the requested page and the total number of matching events.
+    Log of the contextual events of all users
     """
     start_ts = datetime.combine(start_date, time.min) if start_date else None
     end_ts = datetime.combine(end_date, time.max) if end_date else None
@@ -414,6 +413,7 @@ def get_user_history(
     limit: int = Query(200, description="Max number of events to return, most recent first"),
     db: Session = Depends(get_db),
 ):
+    """Events of a user, most recent first, with their reason, position and feedback."""
     query = text("""
         SELECT e.id, e.event_type, e.poi_id, p.name AS poi_name, p.category AS poi_category,
                e.reason, e.lat, e.lon, e.feedback, e.timestamp
@@ -429,6 +429,7 @@ def get_user_history(
 
 @router.put("/{event_id}/feedback")
 def set_event_feedback(event_id: int, payload: FeedbackUpdate, db: Session = Depends(get_db)):
+    """Set (or clear, with null) the feedback of an event."""
     event = db.query(Event).filter(Event.id == event_id).first()
     if event is None:
         raise HTTPException(status_code=404, detail="Event not found")

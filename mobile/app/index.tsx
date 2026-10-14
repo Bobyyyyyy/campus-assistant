@@ -3,11 +3,17 @@ import { View, Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator 
 import { useRouter } from "expo-router";
 import { registerUser } from "../src/services/user";
 
+/**
+ * Welcome screen: asks for a name, registers the user and opens the map.
+ */
 export default function WelcomeScreen() {
   const [name, setName] = useState("");
   const [loading, setLoading] = useState(false);
   const router = useRouter();
 
+  /**
+   * Registers the user with the entered name and opens the map.
+   */
   async function handleContinue() {
     if (name.trim().length === 0) return;
     setLoading(true);
@@ -15,7 +21,7 @@ export default function WelcomeScreen() {
       await registerUser(name.trim());
       router.replace("/(tabs)/map");
     } catch (err) {
-      console.log("Failed to register user:", err);
+      console.warn("Failed to register user:", err);
       setLoading(false);
     }
   }

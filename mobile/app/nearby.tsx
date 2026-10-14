@@ -13,8 +13,7 @@ import LoadingView from "../src/components/LoadingView";
 import ScreenHeader from "../src/components/ScreenHeader";
 
 /**
- * "Nearby services" screen: lists the PoIs around the user ranked by relevance
- * (preferred category, then open now, then distance). It uses the backend
+ * "Nearby services" screen. It uses the backend
  * nearby endpoint and falls back to the cached PoI list when offline.
  */
 
@@ -23,8 +22,7 @@ const RADIUS_M = 1000;
 const MAX_LOGGED_SUGGESTIONS = 5;
 
 /**
- * Offline fallback for the backend nearby ranking: computes distance, open
- * status and relevance locally from the cached PoIs, using the same ordering
+ * Offline fallback for the backend nearby ranking, using the same ordering
  * as the backend.
  * @param cachedPois PoIs saved in the offline cache
  * @param latitude latitude of the search position
@@ -60,8 +58,7 @@ function nearbyFromCache(
 }
 
 /**
- * Screen component: resolves the search position (lat/lon route params if
- * given, otherwise the current location), loads the nearby PoIs and renders them.
+ * Screen component: resolves the search position, loads the nearby PoIs and renders them.
  */
 export default function NearbyScreen() {
   const { lat, lon } = useLocalSearchParams<{ lat?: string; lon?: string }>();
@@ -107,8 +104,8 @@ export default function NearbyScreen() {
           setOffline(true);
           setCachedAt(cached.savedAt);
         }
-      } catch (err: any) {
-        setError(err.message);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : String(err));
       } finally {
         setLoading(false);
       }

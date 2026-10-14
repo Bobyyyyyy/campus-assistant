@@ -1,6 +1,9 @@
 import { Tabs } from "expo-router";
 import { MaterialIcons } from "@expo/vector-icons";
 
+/**
+ * Bottom tab bar of the app: Map, Profile and Calendar.
+ */
 export default function TabsLayout() {
   return (
     <Tabs screenOptions={{ headerShown: false }}>

@@ -19,6 +19,14 @@ function isInsidePolygon(lat: number, lon: number, polygon: [number, number][]):
   return inside;
 }
 
+/**
+ * Tells whether a position is inside a geofence: a circle with the Haversine distance from its center,
+ * a polygon with the ray-casting test.
+ * @param lat latitude of the position
+ * @param lon longitude of the position
+ * @param geofence the geofence to test
+ * @returns true if the position is inside; false also for geofences without a valid shape
+ */
 export function isInsideGeofence(lat: number, lon: number, geofence: Geofence): boolean {
   if (geofence.shape === "circle") {
     if (geofence.center_lat == null || geofence.center_lon == null || geofence.radius_m == null) {

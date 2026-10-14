@@ -5,6 +5,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 from database import get_db
 from models.calendar_event import CalendarEvent
+from models.poi import POI
 from models.user import User
 
 router = APIRouter(prefix="/calendar", tags=["calendar"])
@@ -20,9 +21,13 @@ class CalendarEventCreate(BaseModel):
 
 @router.post("/")
 def create_event(payload: CalendarEventCreate, db: Session = Depends(get_db)):
+    """Add an event to the agenda of a user, optionally linked to a PoI."""
     user = db.query(User).filter(User.id == payload.user_id).first()
     if user is None:
         raise HTTPException(status_code=404, detail="User not found")
+
+    if payload.poi_id is not None and db.query(POI).filter(POI.id == payload.poi_id).first() is None:
+        raise HTTPException(status_code=404, detail="POI not found")
 
     event = CalendarEvent(
         user_id=payload.user_id,
@@ -40,6 +45,7 @@ def create_event(payload: CalendarEventCreate, db: Session = Depends(get_db)):
 
 @router.delete("/{event_id}")
 def delete_event(event_id: int, db: Session = Depends(get_db)):
+    """Remove an event from the agenda."""
     event = db.query(CalendarEvent).filter(CalendarEvent.id == event_id).first()
     if event is None:
         raise HTTPException(status_code=404, detail="Calendar event not found")
@@ -50,6 +56,7 @@ def delete_event(event_id: int, db: Session = Depends(get_db)):
 
 @router.get("/user/{user_id}")
 def list_events(user_id: str, db: Session = Depends(get_db)):
+    """All the events of a user, ordered by start time, with the name and category of the linked PoI."""
     query = text("""
         SELECT c.id, c.title, c.room, c.poi_id, p.name AS poi_name, p.category AS poi_category,
                c.start_time, c.end_time

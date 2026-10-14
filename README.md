@@ -51,6 +51,11 @@ The platform has three applications and one database:
 
 Ports used: `3000` (dashboard), `8000` (API), `5432` (database).
 
+The API documentation can be read without the server: open `docs/swagger/index.html` in a browser (Swagger UI, with
+its files inside the folder: no internet is needed). Swagger UI is distributed under the Apache License 2.0
+(see `docs/swagger/LICENSE` and `NOTICE`; the licenses of the libraries inside the bundle are in
+`swagger-ui-bundle.js.LICENSE.txt`).
+
 ## Start the mobile app
 
 The phone must reach the back-end, so use the **IP address of the computer** on the local network, not `localhost`.

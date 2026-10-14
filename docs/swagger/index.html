@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CampusSense API (Swagger UI)</title>
+  <link rel="stylesheet" href="swagger-ui.css">
+</head>
+<body>
+  <div id="swagger-ui"></div>
+  <script src="swagger-ui-bundle.js"></script>
+  <script src="openapi.js"></script>
+  <script>
+    // Swagger UI with the description of the API in openapi.js: no internet and no server are needed to read it.
+    // "Try it out" sends the requests to http://localhost:8000, so it needs the back-end running.
+    window.ui = SwaggerUIBundle({ spec: window.OPENAPI_SPEC, dom_id: "#swagger-ui" });
+  </script>
+</body>
+</html>

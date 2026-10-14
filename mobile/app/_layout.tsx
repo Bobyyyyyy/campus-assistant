@@ -6,6 +6,11 @@ import { getVerifiedUser } from "../src/services/user";
 import { useNotificationCenter } from "../src/hooks/useNotificationCenter";
 import LoadingView from "../src/components/LoadingView";
 
+/**
+ * Text of the banner of a notification
+ * @param notification the notification to show
+ * @returns the message of the banner
+ */
 function notificationText(
   notification: NonNullable<ReturnType<typeof useNotificationCenter>["notification"]>
 ): string {
@@ -29,6 +34,11 @@ function notificationText(
   return `${notification.event.title} in ${notification.minutesLeft} min${distancePart}`;
 }
 
+/**
+ * Icon of the banner of a notification, according to its kind.
+ * @param notification the notification to show
+ * @returns the name of a Material icon
+ */
 function notificationIcon(
   notification: NonNullable<ReturnType<typeof useNotificationCenter>["notification"]>
 ): keyof typeof MaterialIcons.glyphMap {
@@ -39,6 +49,10 @@ function notificationIcon(
   return notification.late ? "warning" : "event";
 }
 
+/**
+ * Root layout: checks that the saved user is still valid, mounts the notification center, draws the banner above
+ * the navigation stack and redirects to the map when there is a user.
+ */
 export default function RootLayout() {
   const [checking, setChecking] = useState(true);
   const [hasUser, setHasUser] = useState(false);
@@ -48,7 +62,7 @@ export default function RootLayout() {
   useEffect(() => {
     getVerifiedUser()
       .then((user) => setHasUser(user !== null))
-      .catch((err) => console.log("getVerifiedUser ERROR:", err))
+      .catch((err) => console.warn("Failed to verify the saved user:", err))
       .finally(() => setChecking(false));
   }, []);
 

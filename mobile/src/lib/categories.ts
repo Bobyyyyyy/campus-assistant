@@ -1,9 +1,13 @@
+import type { MaterialIcons } from "@expo/vector-icons";
+
+export type IconName = keyof typeof MaterialIcons.glyphMap;
+
 export type CategoryKey = "all" | "ristorazione" | "fontanella" | "unibo" | "museo";
 
 export type CategoryConfig = {
   key: CategoryKey;
   label: string;
-  icon: string;
+  icon: IconName;
   color: string;
 };
 
@@ -16,8 +20,7 @@ export const CATEGORIES: CategoryConfig[] = [
 ];
 
 /**
- * Display name of a PoI category. The category values themselves come from the
- * backend (in Italian), so they must never be shown to the user as they are.
+ * Display name of a PoI category.
  * @param category category value as stored by the backend
  * @returns the English label, or the raw value if the category is unknown
  */
@@ -25,7 +28,12 @@ export function labelForCategory(category: string): string {
   return CATEGORIES.find((c) => c.key === category)?.label ?? category;
 }
 
-export function iconForCategory(category: string): string {
+/**
+ * Icon of a PoI category.
+ * @param category category value as stored by the backend
+ * @returns the name of a Material icon, a generic place icon if the category is unknown
+ */
+export function iconForCategory(category: string): IconName {
   switch (category) {
     case "ristorazione":
       return "restaurant";
@@ -40,6 +48,11 @@ export function iconForCategory(category: string): string {
   }
 }
 
+/**
+ * Color of a PoI category.
+ * @param category category value as stored by the backend
+ * @returns the color of the marker, gray if the category is unknown
+ */
 export function colorForCategory(category: string): string {
   switch (category) {
     case "ristorazione":

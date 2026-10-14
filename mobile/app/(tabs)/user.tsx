@@ -8,6 +8,10 @@ import { CATEGORIES } from "../../src/lib/categories";
 
 const PREFERRABLE_CATEGORIES = CATEGORIES.filter((c) => c.key !== "all");
 
+/**
+ * Profile screen: shows the user name, lets the user pick the preferred category (saved on the device and on the
+ * back-end, it changes the ranking) and links to the history, geofences and location screens and to the reset.
+ */
 export default function UserScreen() {
   const [user, setUser] = useState<{ id: string; name: string } | null>(null);
   const [preferred, setPreferred] = useState<string | null>(null);
@@ -32,7 +36,7 @@ export default function UserScreen() {
     try {
       await updatePreferredCategory(user.id, newValue);
     } catch (err) {
-      console.log("Failed to update preference:", err);
+      console.warn("Failed to update preference:", err);
     }
   }
 

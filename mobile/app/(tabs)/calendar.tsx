@@ -32,9 +32,7 @@ import LoadingView from "../../src/components/LoadingView";
 import PoiPicker from "../../src/components/PoiPicker";
 
 /**
- * Calendar screen: the user's personal schedule. It shows the next event with a
- * live countdown, directions and a "you might be late" warning (the distance is measured automatically), a form to add
- * events (optionally linked to a PoI) and the list of all events with delete.
+ * Calendar screen: the user's personal schedule.
  */
 
 
@@ -68,8 +66,7 @@ const DISTANCE_REFRESH_MS = 30000;
 type PickerTarget = "start" | "end" | null;
 
 /**
- * Screen component: loads the user's events, keeps the countdown up to date
- * locally (no refetch) and renders the next event card, the form and the list.
+ * Screen component
  */
 export default function CalendarScreen() {
   const router = useRouter();
@@ -175,7 +172,7 @@ export default function CalendarScreen() {
   }
 
   /**
-   * Closes the iOS picker, which has no confirm step of its own .
+   * Closes the iOS picker, which has no confirm step of its own.
    */
   function closeIosPicker() {
     setPickerTarget(null);
@@ -250,14 +247,14 @@ export default function CalendarScreen() {
       const loc = await getCurrentLocation();
       setDistance(haversineMeters(loc.lat, loc.lon, venueLat, venueLon));
     } catch (err) {
-      console.log("Failed to get location:", err);
+      console.warn("Failed to get location:", err);
     } finally {
       setLocating(false);
     }
   }, [venueLat, venueLon]);
 
   // Measures the distance when the tab is opened or the next event changes, and every 30 s while the tab is
-  // shown, so that the late warning follows the user (the position is a local read: nothing is sent to the server).
+  // shown, so that the late warning follows the user
   useFocusEffect(
     useCallback(() => {
       updateDistance();

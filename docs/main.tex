@@ -1,7 +1,6 @@
 \documentclass[conference]{IEEEtran}
 \IEEEoverridecommandlockouts
 \usepackage[T1]{fontenc}
-\usepackage{cite}
 \usepackage{amsmath,amssymb,amsfonts}
 \usepackage{graphicx}
 \usepackage{textcomp}
@@ -55,7 +54,9 @@ entry and exit events and a clear indication of the rule that generated each not
 \item an agenda, a suggestion history with feedback, and offline support
 (Sections~\ref{sec:agenda} and~\ref{sec:offline});
 \item a location-privacy mechanism with a quantitative privacy versus quality-of-service
-evaluation (Sections~\ref{sec:privacy} and~\ref{sec:results}).
+evaluation (Sections~\ref{sec:privacy} and~\ref{sec:results});
+\item a web dashboard to manage the PoIs and to analyse the use of the system with statistics,
+a heatmap and the detection of dense areas (Section~\ref{sec:dash}).
 \end{itemize}
 
 The rest of the paper is organized as follows. Section~\ref{sec:arch} describes the
@@ -93,9 +94,7 @@ through Expo.
 In the back-end, the code is organized as follows: \emph{models} define the ORM tables,
 one \emph{router} per resource groups its endpoints together with the Pydantic schemas
 that validate their input; \emph{utilities} hold the enumerations of the allowed values and the opening-hours logic; and a
-\emph{database} module provides the connection and the session of each request. Simple
-reads and writes go through the ORM, while spatial and aggregate queries are written in SQL
-with PostGIS functions. At start-up the application creates the tables and a seed script loads the PoIs.
+\emph{database} module provides the connection and the session of each request. At start-up the application creates the tables and a seed script loads the PoIs.
 
 In the mobile app, the code is split by responsibility: \emph{services} talk to the
 back-end or manage the user identity, \emph{lib} modules are pure logic with no network
@@ -117,7 +116,7 @@ Further tables store users, contextual events, agenda entries and geofences.
 
 The database holds 642 PoIs, in four categories
 (Table~\ref{tab:dataset}). The PoIs are loaded from a CSV file with
-a seed script. AI tools (Gemini) were used to preprocess data from multiple sources and obtain a single coherent starting file.
+a seed script.
 
 \begin{table}[t]
 \caption{PoIs in the database, by category.}
@@ -149,31 +148,28 @@ those of the web dashboard; the following subsections describe how they work.
 
 \begin{figure*}[t]
 \centering
-\begin{minipage}[t]{0.185\textwidth}\centering
+\begin{minipage}[t]{0.2\textwidth}\centering
 \includegraphics[width=\linewidth]{images/screenshots_app/mobile1.jpeg}\\[1pt]{\small (a)}
 \end{minipage}\hfill
-\begin{minipage}[t]{0.185\textwidth}\centering
-\includegraphics[width=\linewidth]{images/screenshots_app/mobile2.jpeg}\\[1pt]{\small (b)}
+\begin{minipage}[t]{0.2\textwidth}\centering
+\includegraphics[width=\linewidth]{images/screenshots_app/mobile3.jpeg}\\[1pt]{\small (b)}
 \end{minipage}\hfill
-\begin{minipage}[t]{0.185\textwidth}\centering
-\includegraphics[width=\linewidth]{images/screenshots_app/mobile3.jpeg}\\[1pt]{\small (c)}
+\begin{minipage}[t]{0.2\textwidth}\centering
+\includegraphics[width=\linewidth]{images/screenshots_app/mobile4.jpeg}\\[1pt]{\small (c)}
 \end{minipage}\hfill
-\begin{minipage}[t]{0.185\textwidth}\centering
-\includegraphics[width=\linewidth]{images/screenshots_app/mobile4.jpeg}\\[1pt]{\small (d)}
-\end{minipage}\hfill
-\begin{minipage}[t]{0.185\textwidth}\centering
-\includegraphics[width=\linewidth]{images/screenshots_app/mobile5.jpeg}\\[1pt]{\small (e)}
+\begin{minipage}[t]{0.2\textwidth}\centering
+\includegraphics[width=\linewidth]{images/screenshots_app/mobile5.jpeg}\\[1pt]{\small (d)}
 \end{minipage}
 \caption{Screens of the mobile app: (a) map with the PoIs by category and the
-\emph{Open now} filter, (b) nearby services ranked by relevance, with the reason and the
-opening state, (c) agenda, (d) real or simulated position and privacy level, (e) history of
-the suggestions with feedback.}
+\emph{Open now} filter, (b) agenda with the warning that the user might be late, (c) real or simulated position and privacy level, (d) history of
+the suggestions with feedback. The nearby services are shown in Fig.~\ref{fig:context}.}
 \label{fig:mobile}
 \end{figure*}
 
 \subsection{REST API}\label{sec:api}
 The API is implemented with FastAPI, which also publishes the interactive OpenAPI
-documentation. Table~\ref{tab:api} lists the endpoints.
+documentation. A copy of the documentation, which can be read offline in a browser, is in the
+\texttt{docs} directory. Table~\ref{tab:api} lists the endpoints.
 
 \begin{table}[t]
 \caption{REST endpoints.}
@@ -209,8 +205,10 @@ PoI carries its data plus four computed fields: \texttt{distance\_m}, \texttt{op
 Events are recorded with \texttt{POST /events/}, whose body contains the user, the event
 type and optionally the PoI, the reason the event was generated and the position.
 The server assigns the timestamp. \texttt{GET /events/stats} aggregates
-the events by category, reason and day, with optional filters on category, date range and
-area, and \texttt{GET /events/heatmap} returns the located events.
+the events by category, reason, day, hour of the day and feedback, with optional filters on
+category, date range and area (a circle or a geofence); \texttt{GET /events/heatmap} returns the located
+events, \texttt{GET /events/clusters} the dense areas found with DBSCAN, and \texttt{GET /events/}
+the event log.
 
 \subsection{Context Model and Relevance Ranking}\label{sec:ranking}
 The platform uses the following context information: \emph{position} (real or simulated, and
@@ -243,9 +241,10 @@ once it closes, and changing the preferred category in the profile immediately r
 the list. A consequence of giving the preference the highest priority is that a closed
 service of the preferred category is listed before an open service of another category;
 the \texttt{open\_now} field lets the interface show that it is closed.
-Fig.~\ref{fig:context} shows the same query issued from the same position with two
-different preferred categories: the preferred services come first, and the others follow
-by distance.
+Fig.~\ref{fig:context} shows the same query issued from the same position, first without a
+preferred category and then with \emph{Food} as preferred category: with the preference the
+Food services come first, here all closed, as the rule gives the preference the highest
+priority, and the others follow by distance.
 
 \begin{figure}[t]
 \centering
@@ -255,8 +254,9 @@ by distance.
 \begin{minipage}[t]{0.48\columnwidth}\centering
 \includegraphics[width=\linewidth]{images/screenshots_app/mobile6.jpeg}\\[1pt]{\small (b)}
 \end{minipage}
-\caption{Nearby services from the same position with a different preferred category:
-(a) UniBo, (b) Food. Preferred services are marked and listed first.}
+\caption{Nearby services from the same position: (a) without a preferred category, the open
+services are ordered by distance; (b) with \emph{Food} as preferred category, the preferred services
+are marked and listed first.}
 \label{fig:context}
 \end{figure}
 
@@ -345,17 +345,18 @@ shown, and applies the same rule of the late alert: it shows the distance and wa
 the walking time is longer than the time left.
 
 Every suggestion shown, PoI opened and notification sent is stored as an event. The
-\emph{history} screen lists them with their reason and lets the user give feedback among
+\emph{history} screen lists them, with the reason of each suggestion, and lets the user give feedback among
 \emph{useful}, \emph{not useful}, \emph{saved} and \emph{ignored}, for suggestions and
 notifications alike.
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.9\textwidth,trim=0 372 0 0,clip]{images/screenshots_app/dashboard1.png}\\[1pt]{\small (a)}\\[6pt]
-\includegraphics[width=0.9\textwidth,trim=0 372 0 0,clip]{images/screenshots_app/dashboard2.png}\\[1pt]{\small (b)}
-\caption{Screens of the web dashboard: (a) aggregate statistics with the reason of the
-suggestions, (b) spatial analytics with the heatmap of the notifications and the most
-frequent areas.}
+\includegraphics[width=0.72\textwidth]{images/screenshots_app/dashboard1.png}\\[1pt]{\small (a)}\\[6pt]
+\includegraphics[width=0.72\textwidth]{images/screenshots_app/dashboard2.png}\\[1pt]{\small (b)}\\[6pt]
+\includegraphics[width=0.72\textwidth,trim=0 543 0 0,clip]{images/screenshots_app/dashboard3.png}\\[1pt]{\small (c)}
+\caption{Screens of the web dashboard: (a) aggregate statistics, with the events by hour of the day and
+the feedback of the users, (b) spatial analytics with the heatmap and the dense areas found with DBSCAN,
+(c) event log, filtered by feedback. The data shown is synthetic, generated for the demonstration.}
 \label{fig:dash}
 \end{figure*}
 
@@ -377,48 +378,49 @@ the decisions that depend on the position be taken without sending it anywhere
 the back-end and one on the device, which must be kept consistent; the cache is refreshed
 only when the app reaches the back-end and has no versioning, so a change made on the
 server is seen at the next refresh; and the approach would not scale to a much larger
-dataset, for which only the area around the user would be cached.
+dataset, for which only the area around the user should be cached.
 
 \subsection{Location Privacy}\label{sec:privacy}
 \subsubsection{Technique}
-\todo{VA SISTEMATO QUESTO}
 Sending the exact position to a service can reveal habits and places the user visits. We
-implement \emph{geo-indistinguishability}~\cite{andres2013}, a formulation of differential
-privacy~\cite{dwork2006} for locations. Let $x$ be the real position and $z$ the position
-observed by the server. The mechanism is $\varepsilon$-geo-indistinguishable if, for every
-other real position $x'$,
+implement \emph{geo-indistinguishability}, a formulation of differential privacy for
+locations. Let $x$ be the real position and $z$ the position observed by the server; for any
+other real position $x'$ the mechanism satisfies
 \begin{equation}
 P(z \mid x) \le e^{\varepsilon \cdot d(x,x')} \cdot P(z \mid x'),
 \end{equation}
-where $d$ is the distance and $\varepsilon$ is the tunable privacy parameter. Two close
-positions produce almost the same probabilities, so the server cannot tell them apart;
-two distant positions can be distinguished more easily, hence the privacy degrades with
-distance.
+where $d$ is the distance and $\varepsilon$ is the tunable parameter. When the distance is small the
+probabilities are very similar, so the server cannot tell the two positions apart; when it is
+large the probabilities can differ more, hence the privacy degrades with distance.
 
 The observed position is obtained by adding planar Laplace noise to the real coordinates,
-$z = x + \eta$. The noise is generated in three steps: (1) sample the angle
-$\theta \sim \mathrm{Uniform}(0, 2\pi)$; (2) sample the radius $r$ from the planar Laplace
-distribution; (3) perturb the position with
-\begin{align}
-\eta_x &= r\cos\theta, & \eta_y &= r\sin\theta, \\
-x' &= x + \eta_x, & y' &= y + \eta_y .
-\end{align}
-The one-dimensional Laplace density is
-$\mathrm{Lap}(x \mid \mu, b) = \frac{1}{2b}\, e^{-|x-\mu|/b}$ with scale $b = \Delta f/\varepsilon$,
-where $\Delta f$ is the sensitivity of the function, i.e., the maximum change of the output
-when one individual changes. It is symmetric, peaked at the true value (small noise is the
-most likely) and decays exponentially (large noise is rare); a small $b$ gives less noise
-and a large $b$ more noise. In the planar case, with unit sensitivity, the density at
-distance $d$ from the true position is $\frac{\varepsilon^{2}}{2\pi} e^{-\varepsilon d}$ and
-the radius has cumulative distribution
-$C_\varepsilon(r) = 1-(1+\varepsilon r)e^{-\varepsilon r}$, with mean $2/\varepsilon$ and
-median about $1.678/\varepsilon$. The closed-form inverse of $C_\varepsilon$ requires the
-Lambert $W$ function~\cite{andres2013}, which is not available in JavaScript; since
-$C_\varepsilon$ is monotonic, we sample $r$ by inverting it numerically with bisection,
-which uses only the exponential function and, with 40 iterations, is far more precise than
-the meter-scale noise. Smaller $\varepsilon$ means more noise,
-hence more privacy and less precision. Unlike uniform noise, which creates a hard boundary,
-the Laplace noise creates a smooth uncertainty, which is required for differential privacy.
+\begin{equation}
+z = x + \eta,
+\end{equation}
+in three steps: (1) sample the angle $\theta \sim \mathrm{Uniform}(0, 2\pi)$; (2) sample the radius
+$r$ from a Laplace-based planar distribution, which gives more probability near the true point
+and less farther away; (3) perturb the location with
+\begin{equation}
+\eta_x = r\cos\theta, \qquad \eta_y = r\sin\theta, \qquad z = (x + \eta_x,\ y + \eta_y).
+\end{equation}
+The Laplace distribution is
+\begin{equation}
+\mathrm{Lap}(x \mid \mu, b) = \frac{1}{2b}\, e^{-\frac{|x-\mu|}{b}}, \qquad b = \frac{\Delta f}{\varepsilon},
+\end{equation}
+where $\Delta f$ is the sensitivity of the function, i.e., the maximum change of the output when a
+single individual changes. It is symmetric around $\mu$, has its peak at $\mu$ (small noise is the
+most likely) and decays exponentially (large noise is rare); a small $b$ gives a concentrated
+distribution (less noise) and a large $b$ a spread one (more noise). In the planar case, with unit
+sensitivity ($\Delta f = 1$, one meter of displacement), the radius has density $\varepsilon^{2} r\, e^{-\varepsilon r}$
+and is the sum of the absolute values of two independent variables $\mathrm{Lap}(0, b)$ with $b = 1/\varepsilon$.
+The absolute value of a $\mathrm{Lap}(0, b)$ is an exponential variable, obtained from a uniform number
+$u$ as $-b \ln u$, so we sample the radius as
+\begin{equation}
+r = -b\,(\ln u_1 + \ln u_2) = -\frac{\ln u_1 + \ln u_2}{\varepsilon},
+\end{equation}
+with $u_1, u_2 \sim \mathrm{Uniform}(0,1]$, which needs only the logarithm. The mean distance is $2/\varepsilon$, the sum of the two means,
+and the median is about $1.678/\varepsilon$. Smaller $\varepsilon$ means more noise, hence more
+privacy and less precision.
 
 The mechanism is applied at the boundary of the device: the exact position is used for all
 the decisions taken locally (distance from a venue, geofences, proximity
@@ -429,10 +431,10 @@ chooses among four levels (Table~\ref{tab:eval}).
 
 \subsubsection{Other Techniques}
 Other approaches exist in the literature. \emph{Spatial cloaking} and
-\emph{$k$-anonymity}~\cite{gruteser2003} replace the position with a region that contains
+\emph{$k$-anonymity} replace the position with a region that contains
 at least $k$ users, so that the user cannot be told apart from the others; this requires a
 trusted anonymizer that knows all the positions, and in a small deployment like ours there
-are not enough users to build the regions. \emph{Dummy locations}~\cite{beresford2003}
+are not enough users to build the regions. \emph{Dummy locations}
 send several fake positions together with the real one, which multiplies the queries and
 the load on the server. \emph{Obfuscation by rounding} (e.g., snapping to a grid) is
 simple but gives no formal guarantee and is deterministic, so it is easy to invert.
@@ -449,23 +451,26 @@ the user and each report uses fresh noise. Possible countermeasures are to reuse
 perturbed position while the user is still, or to limit the number of reports.
 
 \subsection{Web Dashboard}\label{sec:dash}
-The web dashboard is an administration and monitoring tool, not meant for end users: it has
-no notion of the position of the current user, which is handled by the mobile app. It
-supports the creation, editing and deletion of PoIs and shows an interactive map with the
-PoIs grouped by category, which can be filtered by category and opening state. The
+The web dashboard is an administration and monitoring tool, not meant for end users: the
+positions of the users are handled by the mobile app, and the dashboard only reads the events
+that the app has recorded. It supports the creation, editing and deletion of PoIs and shows an
+interactive map with the PoIs grouped by category, which can be filtered by category, by
+opening state and by distance from the position of the browser. The
 aggregate statistics have filters on category and time interval and on an area, which is
 either a circle chosen by clicking on a small map or one of the geofences defined from the
 app; the events inside and outside the area are compared. The statistics show the most
 selected PoIs, the most requested categories, the number of suggestions generated, a daily
 timeline, the events by hour of the day and the feedback given by the users, the last two
-as charts. A heatmap shows where the suggestions are generated, and the most frequent
+as charts.
+
+A heatmap shows where the suggestions are generated, and the most frequent
 areas are found with DBSCAN, computed in the database with PostGIS
 (\texttt{ST\_ClusterDBSCAN}) on positions projected to meters. An area is a group of events
-in which each event has at least $\mathit{minPts}=5$ neighbours within $\varepsilon=150$~m;
+in which each event has at least $\mathit{minPts}=5$ events (itself included) within a distance $\mathit{eps}=150$~m;
 the administrator can change both values, and the events that belong to no area are
 reported as isolated. Since the positions sent by the app may
-be perturbed (Section~\ref{sec:privacy}), $\varepsilon$ should be larger than the
-displacement of the privacy level in use(??). An event log lists, for
+be perturbed (Section~\ref{sec:privacy}), $\mathit{eps}$ should be larger than the mean
+displacement of the privacy level in use (60, 200 and 600~m, Table~\ref{tab:eval}). An event log lists, for
 every event, the user, the PoI, the position, the reason of the suggestion and the
 feedback, with filters on type, category, reason, feedback and date. Finally, a
 simulation page lets the administrator choose a position on a map, or a geofence, set the
@@ -496,9 +501,9 @@ fixed random seed.
 Level & (m$^{-1}$) & displ. (m) & changed (\%) & error (m) \\
 \midrule
 Off & --- & 0 & 0 & 0 \\
-Low & 1/30 & 59.9 & 40.4 & 38.3 \\
-Medium & 1/100 & 199.7 & 69.0 & 147.4 \\
-High & 1/300 & 602.8 & 86.9 & 529.1 \\
+Low & 1/30 & 60.2 & 40.5 & 38.1 \\
+Medium & 1/100 & 199.0 & 68.9 & 147.3 \\
+High & 1/300 & 601.0 & 86.9 & 526.7 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -521,20 +526,13 @@ change the distance to the true PoI by the full amount.
   nodes near coords, point meta=explicit symbolic,
   every node near coord/.append style={font=\footnotesize, anchor=south west}]
 \addplot[mark=*, thick] coordinates {
-  (0,0) [Off] (59.9,40.4) [Low] (199.7,69.0) [Medium] (602.8,86.9) [High]};
+  (0,0) [Off] (60.2,40.5) [Low] (199.0,68.9) [Medium] (601.0,86.9) [High]};
 \end{axis}
 \end{tikzpicture}
 \caption{Privacy versus quality-of-service trade-off of the four levels.}
 \label{fig:tradeoff}
 \end{figure}
 
-\begin{thebibliography}{00}
-\bibitem{dey2001} A. K. Dey, ``Understanding and using context,'' Personal and Ubiquitous Computing, vol. 5, no. 1, pp. 4--7, 2001.
-\bibitem{andres2013} M. E. Andr\'es, N. E. Bordenabe, K. Chatzikokolakis, and C. Palamidessi, ``Geo-indistinguishability: Differential privacy for location-based systems,'' in Proc. ACM SIGSAC Conf. Computer and Communications Security (CCS), 2013.
-\bibitem{dwork2006} C. Dwork, ``Differential privacy,'' in Proc. Int. Colloquium on Automata, Languages and Programming (ICALP), 2006, pp. 1--12.
-\bibitem{gruteser2003} M. Gruteser and D. Grunwald, ``Anonymous usage of location-based services through spatial and temporal cloaking,'' in Proc. Int. Conf. Mobile Systems, Applications and Services (MobiSys), 2003, pp. 31--42.
-\bibitem{beresford2003} A. R. Beresford and F. Stajano, ``Location privacy in pervasive computing,'' IEEE Pervasive Computing, vol. 2, no. 1, pp. 46--55, 2003.
-\bibitem{ester1996} M. Ester, H.-P. Kriegel, J. Sander and X. Xu, ``A density-based algorithm for discovering clusters in large spatial databases with noise,'' in Proc. 2nd Int. Conf. on Knowledge Discovery and Data Mining (KDD), 1996, pp. 226--231.
-\end{thebibliography}
-
+\section*{AI Usage}
+Generative AI tools were utilized throughout the development of this project. Specifically, Claude was initially employed to brainstorm the overall architectural design. Subsequently, it aided in data preprocessing and aggregating points of interest (PoIs) from heterogeneous sources (such as the University of Bologna website, ER.GO, and community-maintained repositories) into a unified dataset—and in generating synthetic data for the dashboard figures. Claude was also used to clarify mathematical concepts from the course slides on location privacy, as well as to draft this report and refine the English grammar and syntax, code documentation, and inline comments
 \end{document}

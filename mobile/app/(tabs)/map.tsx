@@ -12,8 +12,7 @@ import { getLocationMode, getSimulatedLocation, type Coords } from "../../src/se
 import LoadingView from "../../src/components/LoadingView";
 
 /**
- * Map screen (main tab): shows the PoIs on the map, filterable by category,
- * text and "open now". It also draws the user's geofences and the simulated
+ * Map screen: It  draws the user's geofences and the simulated
  * position, and works offline by falling back to the cached PoI list.
  */
 
@@ -21,9 +20,7 @@ const POI_CACHE_KEY = "pois";
 const GEOFENCE_CACHE_KEY = "geofences";
 
 /**
- * Screen component: loads the PoIs (backend first, cache as fallback), applies
- * the active filters and renders the map with its search bar, filter chips,
- * offline banner and the button to the nearby services screen.
+ * Screen component
  */
 export default function MapScreen() {
   const [pois, setPois] = useState<POI[]>([]);
@@ -48,7 +45,7 @@ export default function MapScreen() {
   }, []);
 
   // The simulated location can be changed from the location-settings screen
-  // while this tab stays mounted in the background, so re-read it on focus.
+  // while this tab stays mounted in the background
   useFocusEffect(
     useCallback(() => {
       (async () => {
@@ -72,8 +69,7 @@ export default function MapScreen() {
     }, [])
   );
 
-  // Loads the PoIs on every focus (the tab stays mounted, so a mount-only
-  // effect would never notice a change of connectivity). On success the list
+  // Loads the PoIs on every focus. On success the list
   // is cached; on failure the cached copy is shown with the offline banner.
   useFocusEffect(
     useCallback(() => {
@@ -87,7 +83,7 @@ export default function MapScreen() {
           saveCache(POI_CACHE_KEY, visible);
         })
         .catch(async (err) => {
-          console.log("Error loading POIs, falling back to cache:", err);
+          console.warn("Error loading POIs, falling back to cache:", err);
           const cached = await loadCache<POI[]>(POI_CACHE_KEY);
           if (cached) {
             setPois(cached.data);
@@ -162,7 +158,7 @@ export default function MapScreen() {
           >
             <View style={[styles.markerIcon, { borderColor: colorForCategory(poi.category) }]}>
               <MaterialIcons
-                name={iconForCategory(poi.category) as any}
+                name={iconForCategory(poi.category)}
                 size={22}
                 color={colorForCategory(poi.category)}
               />
@@ -197,7 +193,7 @@ export default function MapScreen() {
                 onPress={() => setSelectedCategory(cat.key)}
               >
                 <MaterialIcons
-                  name={cat.icon as any}
+                  name={cat.icon}
                   size={16}
                   color={active ? "white" : cat.color}
                   style={{ marginRight: 6 }}

@@ -13,9 +13,8 @@ import { registerNotificationTrigger } from "../services/notificationTrigger";
 /**
  * Centralized foreground notification center module.
  * Periodically monitors the user's location to evaluate three independent conditions:
- * proximity to preferred, open points of interest (POIs), calendar event reminders
- * at specified step intervals, and geofence boundary transitions (entry and exit).
- * Discovered notifications are appended to a sequential queue featuring timed auto-dismissal.
+ * proximity to preferred, open points of interest (POIs), calendar reminders and late alerts
+ * for the next event, and geofence boundary transitions.
  */
 
 
@@ -91,7 +90,7 @@ export function useNotificationCenter() {
   );
 
   /**
-   * Checks the next calendar event and enqueues a reminder when a threshold (30, 15, 10, 5 minutes) is crossed,
+   * Checks the next calendar event and enqueues a reminder when a threshold  is crossed,
    * and a late alert when the walking time to the venue is longer than the time left. The distance is computed
    * only if the event has a venue; the decision is taken by calendarNotificationDue.
    */
@@ -163,10 +162,7 @@ export function useNotificationCenter() {
   /**
    * Obtains the user's current coordinates and executes all check routines
    * concurrently while isolating individual errors to avoid aborting the cycle.
-   * Without a saved user it only clears the notification state.
-   * The checks use the true position, since they run on the device; only the
-   * position written in the logged events, which is sent to the back-end, is
-   * the protected one.
+   * The checks use the true position, since they run on the device
    */
   const tick = useCallback(async () => {
     // After a reset there is no user: forget what was notified so that the next user starts clean
@@ -181,20 +177,20 @@ export function useNotificationCenter() {
     try {
       loc = await getCurrentLocation();
     } catch (err) {
-      console.log("Notification center: location fetch failed:", err);
+      console.warn("Notification center: location fetch failed:", err);
       return;
     }
     const reported = await protectLocation(loc);
 
     await Promise.all([
       checkProximity(loc.lat, loc.lon, reported).catch((err) =>
-        console.log("Proximity check failed:", err)
+        console.warn("Proximity check failed:", err)
       ),
       checkCalendarReminder(loc.lat, loc.lon, reported).catch((err) =>
-        console.log("Calendar reminder check failed:", err)
+        console.warn("Calendar reminder check failed:", err)
       ),
       checkGeofences(loc.lat, loc.lon, reported).catch((err) =>
-        console.log("Geofence check failed:", err)
+        console.warn("Geofence check failed:", err)
       ),
     ]);
   }, [checkProximity, checkCalendarReminder, checkGeofences]);

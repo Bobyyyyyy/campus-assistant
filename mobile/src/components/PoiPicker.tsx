@@ -13,10 +13,7 @@ type Props = {
 };
 
 /**
- * Form field to link a PoI: a search box with a suggestions dropdown (name,
- * address and category of each match) that turns into a chip once a PoI is
- * picked. The search text and results are kept inside the component, so a
- * parent that wants to reset them must remount it by changing its `key`.
+ * Form field to link a PoI
  * @param selected the PoI currently picked, if any
  * @param onSelect called with the picked PoI, or null when the user clears it
  */

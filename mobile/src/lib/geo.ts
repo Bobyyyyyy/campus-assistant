@@ -1,15 +1,13 @@
 const EARTH_RADIUS_M = 6371000;
 
 /**
- * 
- * @param lat1 
- * @param lon1 
- * @param lat2 
- * @param lon2 
- * @returns 
- * 
- * Calculates the great-circle distance between two points on the Earth's surface based on their latitude and longitude coordinates. 
- * It relies on the Haversine formula, a fundamental equation in navigation that accounts for the Earth's spherical curvature to determine the shortest possible path.
+ * Distance between two coordinates along the Earth's surface, computed with the Haversine formula
+ * (spherical Earth, radius 6371 km).
+ * @param lat1 latitude of the first point
+ * @param lon1 longitude of the first point
+ * @param lat2 latitude of the second point
+ * @param lon2 longitude of the second point
+ * @returns the distance in meters
  */
 export function haversineMeters(
   lat1: number,
