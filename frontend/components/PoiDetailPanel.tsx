@@ -16,8 +16,8 @@ const DAYS: { key: string; label: string }[] = [
 ];
 
 /**
- * Formats the opening slots of a day as text, e.g. "09:00–13:00, 14:00–18:00".
- * @param slots list of [open, close] slots, possibly undefined
+ * Writes the opening slots of a day as text
+ * @param slots list of [open, close] slots, if any
  * @returns the text, or "Chiuso" if there are no slots
  */
 function formatSlots(slots: [string, string][] | undefined): string {
@@ -28,7 +28,7 @@ function formatSlots(slots: [string, string][] | undefined): string {
 }
 
 /**
- * Side panel with name, category, address, weekly hours and a Google Maps link. Reloads when the POI changes.
+ * Side panel with the details of a POI: category, address, weekly hours and a Google Maps link
  * @param props.poiId identifier of the POI to show
  * @param props.onClose called when the close button is clicked
  * @returns the panel

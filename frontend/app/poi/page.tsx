@@ -1,10 +1,9 @@
 import PoiListClient from "../../components/PoiListClient";
 
+/*
+ * POI list page with CRUD
+ */
 export default function PoiPage() {
-
-  /*
-    * POI list page with CRUD.
-    */
 
   return (
     <div className="h-full w-full">

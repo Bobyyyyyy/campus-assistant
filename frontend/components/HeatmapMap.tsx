@@ -9,9 +9,8 @@ const BOLOGNA_CENTER: [number, number] = [44.4949, 11.3426];
 const MIN_CLUSTER_RADIUS_M = 30;
 
 /**
- * Leaflet map centered on Bologna that draws the heatmap of the given points and the dense areas found by DBSCAN.
- * Loaded with next/dynamic (ssr: false) because Leaflet needs the browser.
- * @param props.points geolocated events, each drawn with weight 1
+ * Map centered on Bologna that shows the heatmap of the events and the dense areas found by DBSCAN.
+ * @param props.points located events, each with weight 1
  * @param props.clusters dense areas, each drawn as a circle with the number of events
  * @returns the map
  */

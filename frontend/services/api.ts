@@ -33,7 +33,7 @@ export type NearbyPOI = POI & {
 };
 
 /**
- * Fetches all the POIs, hidden ones included (GET /poi/getall).
+ * Gets all the POIs
  * @returns list of POIs
  */
 export async function getAllPOIs(): Promise<POI[]> {
@@ -46,7 +46,7 @@ export async function getAllPOIs(): Promise<POI[]> {
 }
 
 /**
- * Fetches the detail of one POI, opening hours included (GET /poi/{id}).
+ * Gets one POI with its opening hours.
  * @param id identifier of the POI
  * @returns the POI detail
  */
@@ -69,7 +69,7 @@ export type POIInput = {
 };
 
 /**
- * Extracts the "detail" field of an error response, or a fallback if the body is not valid JSON.
+ * Reads the error message sent by the server, or uses a fallback if the response has none.
  * @param res failed http response
  * @param fallback message used when no detail can be read
  * @returns the error message
@@ -84,7 +84,7 @@ async function readErrorMessage(res: Response, fallback: string): Promise<string
 }
 
 /**
- * Creates a new POI
+ * Creates a new POI.
  * @param input POI data to save in the db
  * @returns the id of the created POI
  */
@@ -102,7 +102,7 @@ export async function createPOI(input: POIInput): Promise<{ id: number }> {
 }
 
 /**
- * Updates some fields of a POI
+ * Changes some fields of a POI.
  * @param id identifier of the POI to update
  * @param input fields to change
  * @returns the id of the updated POI
@@ -121,7 +121,7 @@ export async function updatePOI( id: number, input: Partial<POIInput>): Promise<
 }
 
 /**
- * Deletes a POI
+ * Deletes a POI.
  * @param id identifier of the POI to delete
  */
 export async function deletePOI(id: number): Promise<void> {
@@ -132,7 +132,7 @@ export async function deletePOI(id: number): Promise<void> {
 }
 
 /**
- * Fetches the POIs of one category
+ * Gets the POIs of one category.
  * @param category category key
  * @returns list of POIs of that category
  */
@@ -146,7 +146,7 @@ export async function getPOIsByCategory(category: string): Promise<POI[]> {
 }
 
 /**
- * Searches POIs by name, partial matches included.
+ * Searches POIs by name, also with partial matches.
  * @param name text to look for in the name
  * @returns list of matching POIs
  */
@@ -160,11 +160,11 @@ export async function getPOIsByName(name: string): Promise<POI[]> {
 }
 
 /**
- * Fetches the POIs within a radius of a position, or inside a geofence, ranked by relevance
- * @param lat latitude of the search center (ignored with a geofence)
- * @param lon longitude of the search center (ignored with a geofence)
- * @param preferredCategory category ranked first, or null for no preference
- * @param radius search radius in meters, 1000 by default (ignored with a geofence)
+ * Gets the POIs around a position, or inside a geofence, ranked by relevance.
+ * @param lat latitude of the search center
+ * @param lon longitude of the search center
+ * @param preferredCategory category ranked first
+ * @param radius search radius in meters, 1000 by default
  * @param geofenceId id of a geofence: the POIs inside it are returned, with the distance from its center
  * @returns nearby POIs with distance, open_now, is_preferred and reason
  */
@@ -227,10 +227,9 @@ export type StatsFilters = {
 };
 
 /**
- * Fetches aggregate statistics on the events
+ * Gets the aggregate statistics of the events.
  * @param filters optional category, start/end date (YYYY-MM-DD) and area: a circle (lat, lon, radius in meters) or a geofence
- * @returns totals, events inside and outside the area, top POIs, counts by category and by reason, daily timeline,
- * counts by hour and by feedback
+ * @returns totals, events inside and outside the area, rankings, counts by hour and feedback, and the daily trend
  */
 export async function getEventStats(filters: StatsFilters = {}): Promise<EventStats> {
   const params = new URLSearchParams();
@@ -264,7 +263,7 @@ export type HeatmapFilters = {
 export type HeatmapPoint = { lat: number; lon: number };
 
 /**
- * Fetches the coordinates of the geolocated events for the heatmap
+ * Gets the coordinates of the located events, for the heatmap.
  * @param filters optional category, event type, start/end date
  * @returns list of { lat, lon } points
  */
@@ -313,7 +312,7 @@ export type EventLogEntry = {
 export type EventLogPage = { total: number; items: EventLogEntry[] };
 
 /**
- * Fetches a page of the log of the contextual events of all users, most recent first
+ * Gets one page of the event log, most recent first.
  * @param filters optional event type, category, reason, feedback, start/end date (YYYY-MM-DD), page size and offset
  * @returns the total number of matching events and the requested page
  */
@@ -358,9 +357,9 @@ export type ClusterFilters = HeatmapFilters & {
 };
 
 /**
- * Fetches the dense areas of the geolocated events, found with DBSCAN
+ * Gets the dense areas of the events, found with DBSCAN.
  * @param filters optional category, event type, start/end date, eps (meters) and minimum number of events per area
- * @returns the clusters (center, size, radius, closest POI) and the number of events that belong to no cluster
+ * @returns the areas (center, size, radius, closest POI) and the number of events that belong to no area
  */
 export async function getEventClusters(filters: ClusterFilters = {}): Promise<ClusterResult> {
   const params = new URLSearchParams();
@@ -393,8 +392,8 @@ export type Geofence = {
 };
 
 /**
- * Fetches the geofences defined from the app by all the users, with the name of the owner
- * @returns the list of geofences (circles with center and radius, polygons with their [lat, lon] points)
+ * Gets the geofences created in the app by all the users
+ * @returns the geofences (circles with center and radius, polygons with their [lat, lon] points)
  */
 export async function getGeofences(): Promise<Geofence[]> {
   const res = await fetch(`${API_BASE}/geofences/getall`);

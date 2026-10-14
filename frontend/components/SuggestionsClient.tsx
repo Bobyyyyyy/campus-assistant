@@ -14,10 +14,8 @@ const BOLOGNA_CENTER = { lat: 44.4949, lon: 11.3426 };
 const PREFERRABLE_CATEGORIES = CATEGORIES.filter((c) => c.key !== "all");
 
 /**
- * Suggestions page, a simulator of the ranking: the administrator clicks a position on the map (or chooses a
- * geofence), sets the search radius and a preferred category, queries /poi/nearby and sees distance, open/closed
- * status and reason of every result. With a geofence the server returns the PoIs inside it (circle or polygon) and
- * the distance is measured from its center. "lat" and "lon" in the URL pre-fill the position.
+ * Page that simulates the ranking of the suggestions: the admin picks a position on the map,
+ * a radius and a preferred category, and sees every result with distance, open status and reason.
  * @returns the page content
  */
 export default function SuggestionsClient() {
@@ -37,11 +35,11 @@ export default function SuggestionsClient() {
   const [selectedPoiId, setSelectedPoiId] = useState<number | null>(null);
 
   /**
-   * Runs the search with the position and the preferred category entered in the form, or inside the chosen geofence.
-   * @param categoryOverride category to use instead of the one in the state (avoids stale state)
-   * @param coordsOverride coordinates to use instead of the ones in the form (avoids stale state)
-   * @param geofenceOverride geofence to use instead of the one in the state, or null for none (avoids stale state)
-   */  
+   * Searches the POIs with the position and category in the form, or inside the chosen geofence.
+   * @param categoryOverride category to use instead of the one in the state
+   * @param coordsOverride coordinates to use instead of the ones in the form
+   * @param geofenceOverride geofence to use instead of the one in the state
+   */
   function runSearch(
     categoryOverride?: string,
     coordsOverride?: { lat: number; lon: number },
@@ -67,8 +65,8 @@ export default function SuggestionsClient() {
   }
 
   /**
-   * Chooses a geofence (or goes back to the position on the map, if the id is empty) and searches right away.
-   * @param id id of the chosen geofence, as a string; empty for none
+   * Selects a geofence
+   * @param id id of the geofence as a string; empty for none
    */
   function handleGeofenceChange(id: string) {
     setGeofenceId(id);
@@ -76,7 +74,7 @@ export default function SuggestionsClient() {
   }
 
   /**
-   * Sets the position from a click on the map and searches right away.
+   * Takes the position from a map click and searches.
    * @param pickedLat latitude of the click
    * @param pickedLon longitude of the click
    */
@@ -93,7 +91,7 @@ export default function SuggestionsClient() {
   /**
    * Opens the detail panel of a POI.
    * @param poi the selected result
-   */  
+   */
   function handleSelectPoi(poi: NearbyPOI) {
     setSelectedPoiId(poi.id);
   }
@@ -114,8 +112,8 @@ export default function SuggestionsClient() {
   }, []);
 
   /**
-   * Gets the position from the browser and searches right away with those coordinates.
-   */  
+   * Takes the position from the browser and searches with it.
+   */
   function handleLocate() {
     if (!navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition(

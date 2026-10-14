@@ -20,10 +20,8 @@ const PREFERRABLE_CATEGORIES = CATEGORIES.filter((c) => c.key !== "all");
 const BOLOGNA_CENTER = { lat: "44.4949", lon: "11.3426" };
 
 /**
- * Aggregate statistics with filters on category, date range and area (a circle chosen on a map, or a geofence): counters,
- * events inside and outside the area, charts by category,
- * most viewed POIs, suggestion reasons, events by hour of the day, user feedback, trend over time and composition
- * of the catalog. Filters are debounced by 250 ms.
+ * Statistics page: counters and charts about suggestions and events. Can be filtered by category,
+ * dates and area (a circle picked on a map, or a geofence)
  * @returns the page content
  */
 export default function StatisticsClient() {
@@ -79,7 +77,7 @@ export default function StatisticsClient() {
   }, [category, startDate, endDate, areaEnabled, lat, lon, radius, geofenceId]);
 
   /**
-   * Sets the center of the area filter from the browser position and enables the filter.
+   * Uses the browser position as the center of the area filter and turns the filter on.
    */
   function handleLocateArea() {
     if (!navigator.geolocation)
@@ -93,7 +91,7 @@ export default function StatisticsClient() {
   }
 
   /**
-   * Sets the center of the area filter from a click on the map.
+   * Uses the clicked point as the center of the area filter.
    * @param pickedLat latitude of the click
    * @param pickedLon longitude of the click
    */
@@ -376,7 +374,7 @@ export default function StatisticsClient() {
 }
 
 /**
- * Sorts items by count and computes each width as a percentage of the maximum.
+ * Sorts items by count and turns each count into a bar width, as a percentage of the largest.
  * @param items categories with their counts
  * @returns bars with key, count and pct (0-100)
  */
@@ -388,7 +386,7 @@ function toBars(items: { category: string; count: number }[]) {
 }
 
 /**
- * Box with a title that shows "Caricamento..." instead of the content while loading.
+ * Box with a title; shows "Caricamento..." instead of the content while loading.
  * @param props.title title of the box
  * @param props.loading true while the data is loading
  * @param props.children content of the box
@@ -410,7 +408,7 @@ function Panel({ title, loading, children }: { title: string; loading: boolean; 
 }
 
 /**
- * Message shown when no data matches the active filters.
+ * Message shown when no data matches the filters.
  * @returns the message
  */
 function EmptyNote() {
@@ -418,7 +416,7 @@ function EmptyNote() {
 }
 
 /**
- * Row of a bar chart: label, count and a bar proportional to the value.
+ * One row of a bar chart: label, value and a bar sized on the value.
  * @param props.label text of the row
  * @param props.count value shown on the right
  * @param props.pct width of the bar, from 0 to 100
@@ -440,7 +438,7 @@ function BarRow({ label, count, pct, color }: { label: string; count: number; pc
 }
 
 /**
- * Card with a number and its description.
+ * Card with a number and what it means.
  * @param props.label description of the number
  * @param props.value number to show
  * @returns the card

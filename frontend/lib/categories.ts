@@ -26,7 +26,7 @@ export const CATEGORY_ICONS: Record<string, IconType> = {
 };
 
 /**
- * Returns the icon of a category, or a generic place icon if the category is unknown.
+ * Gives the icon of a category, or a generic place icon if the category is unknown.
  * @param category category key
  * @returns the icon component
  */
@@ -35,7 +35,7 @@ export function iconForCategory(category: string): IconType {
 }
 
 /**
- * Returns the color of a category, or gray if the category is unknown.
+ * Gives the color of a category, or gray if the category is unknown.
  * @param category category key
  * @returns hex color string
  */
@@ -55,9 +55,9 @@ export function colorForCategory(category: string): string {
 }
 
 /**
- * Returns the display name of a category; events without a POI are grouped under "Altro".
+ * Gives the name to show for a category; events without a POI go under "Altro".
  * @param category category key
- * @returns the label to show, or the key itself if the category is unknown
+ * @returns the label, or the key itself if the category is unknown
  */
 export function labelForCategory(category: string): string {
   if (category === "altro")

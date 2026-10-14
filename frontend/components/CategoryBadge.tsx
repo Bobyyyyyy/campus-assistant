@@ -2,7 +2,7 @@ import { CATEGORY_ICONS, colorForCategory, labelForCategory } from "../lib/categ
 import { MdPlace } from "react-icons/md";
 
 /**
- * Colored label with the icon and the name of a category.
+ * Small colored badge with the icon and the name of a category
  * @param props.category category key
  * @returns the badge
  */

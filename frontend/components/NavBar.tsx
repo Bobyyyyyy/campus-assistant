@@ -13,8 +13,7 @@ const LINKS = [
 ];
 
 /**
- * Top navigation bar with the links to every section, highlighting the current page.
- * To add a page, add an entry to the LINKS array.
+ * Top bar with a link to every section.
  * @returns the navigation bar
  */
 export default function NavBar() {

@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 
 /**
- * Map to choose an area (see AreaPickerMap), loaded with next/dynamic (ssr: false) because Leaflet needs the browser.
+ * Map where the user picks an area
  */
 const AreaPicker = dynamic(() => import("./AreaPickerMap"), {
   ssr: false,

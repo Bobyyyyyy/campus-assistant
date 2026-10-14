@@ -7,7 +7,7 @@ import { colorForCategory, labelForCategory } from "../lib/categories";
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
 
 /**
- * Bar chart of the events for each hour of the day, with the bars stacked by category.
+ * Bar chart of how many events happen in each hour of the day, split by category.
  * @param props.data event counts for each hour and category
  * @returns the chart
  */

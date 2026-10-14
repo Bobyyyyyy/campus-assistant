@@ -1,7 +1,7 @@
 import type { EventType, Feedback } from "../services/api";
 
 /**
- * Translates an event type into an Italian label.
+ * Turns an event type into Italian
  * @param type event type
  * @returns the label to show
  */
@@ -19,7 +19,7 @@ export function eventTypeLabel(type: EventType): string {
 }
 
 /**
- * Translates the feedback given by a user into an Italian label.
+ * Turns a feedback value into Italian
  * @param feedback feedback value (useful, not_useful, saved, ignored)
  * @returns the label to show
  */

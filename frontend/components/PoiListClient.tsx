@@ -16,8 +16,7 @@ import PoiDetailPanel from "./PoiDetailPanel";
 import PoiFormModal from "./PoiFormModal";
 
 /**
- * Table of POIs with search by name, category filter and CRUD (create, edit, delete).
- * Requests are debounced by 250 ms and use the endpoint matching the active filter.
+ * Table of POIs with search by name, category filter and create, edit and delete actions.
  * @returns the page content
  */
 export default function PoiListClient() {
@@ -67,9 +66,9 @@ export default function PoiListClient() {
   }, [search, category, refreshKey]);
 
   /**
-   * Asks for confirmation, deletes a POI and reloads the list; shows the error if the deletion fails.
+   * Asks for confirmation, deletes the POI and reloads the list
    * @param poi the POI to delete
-   */  
+   */
   function handleDelete(poi: POI) {
     if (!confirm(`Eliminare "${poi.name}"? L'operazione non è reversibile.`)) return;
     setDeleteError(null);

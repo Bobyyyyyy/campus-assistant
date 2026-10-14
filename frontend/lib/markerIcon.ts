@@ -6,7 +6,7 @@ import { iconForCategory, colorForCategory } from "./categories";
 const cache = new Map<string, L.DivIcon>();
 
 /**
- * Builds the round map marker of a category (icon and color of the category). Icons are cached per category.
+ * Creates the round marker of a category, with its icon and color. Icons are cached per category.
  * @param category category key
  * @returns the Leaflet icon
  */
@@ -42,7 +42,7 @@ export function poiMarkerIcon(category: string): L.DivIcon {
 }
 
 /**
- * Builds the blue dot that marks the real position of the user.
+ * Creates the blue dot that shows the position of the user.
  * @returns the Leaflet icon
  */
 export function userLocationIcon(): L.DivIcon {

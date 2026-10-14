@@ -8,8 +8,8 @@ import { feedbackLabel } from "../lib/eventLabels";
 const FEEDBACKS: Feedback[] = ["useful", "not_useful", "saved", "ignored"];
 
 /**
- * Bar chart of the feedback given by the users (useful, not useful, saved, ignored), stacked by category.
- * @param props.data feedback counts for each feedback value and category
+ * Bar chart of the feedback given by the users (useful, not useful, saved, ignored), split by category.
+ * @param props.data feedback counts for each value and category
  * @returns the chart
  */
 export default function FeedbackChart({ data }: { data: FeedbackCount[] }) {

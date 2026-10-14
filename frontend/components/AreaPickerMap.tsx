@@ -10,9 +10,8 @@ import { userLocationIcon } from "../lib/markerIcon";
 const BOLOGNA_CENTER: [number, number] = [44.4949, 11.3426];
 
 /**
- * Calls a function with the position where the map is clicked.
- * @param props.onPick function called with latitude and longitude of the click, or undefined to ignore the clicks
- * @returns nothing (side effect only)
+ * Calls a function with the position of every click on the map.
+ * @param props.onPick called with latitude and longitude of the click
  */
 function ClickHandler({ onPick }: { onPick?: (lat: number, lon: number) => void }) {
   useMapEvents({
@@ -24,18 +23,16 @@ function ClickHandler({ onPick }: { onPick?: (lat: number, lon: number) => void 
 }
 
 /**
- * Moves the map to follow the chosen area: it fits the geofence when there is one, otherwise it
- * centers on the chosen point keeping the zoom.
+ * Moves the map to the chosen area: it fits the selected geofence, otherwise it centers on the chosen point.
  * @param props.center chosen point, or null
  * @param props.geofence selected geofence, or null
- * @returns nothing (side effect only)
  */
 function FollowArea({ center, geofence }: { center: [number, number] | null; geofence: Geofence | null }) {
   const map = useMap();
 
   useEffect(() => {
     if (geofence?.shape === "circle" && geofence.center_lat != null && geofence.center_lon != null) {
-      // L.circle().getBounds() needs the circle to be on the map, so the bounds are computed from the center:
+      // L.circle().getBounds() needs the circle on the map, so the bounds are computed from the center;
       // toBounds takes the side in meters of the square around the point, i.e. twice the radius
       map.fitBounds(L.latLng(geofence.center_lat, geofence.center_lon).toBounds((geofence.radius_m ?? 0) * 2), {
         padding: [20, 20],
@@ -51,12 +48,11 @@ function FollowArea({ center, geofence }: { center: [number, number] | null; geo
 }
 
 /**
- * Small Leaflet map to choose an area: a click sets the center, the circle shows the radius, and a geofence
- * (circle or polygon) is drawn when selected. Loaded with next/dynamic (ssr: false) because Leaflet needs the browser.
- * @param props.center chosen center as [lat, lon], or null if none yet
- * @param props.radius radius in meters of the circle around the center, or null to show only the marker
- * @param props.geofence geofence to draw instead of the circle, or null
- * @param props.onPick function called with the position clicked on the map; clicks are ignored if missing
+ * Small map to choose an area: a click sets the center, a circle shows the radius and a selected geofence is drawn instead.
+ * @param props.center chosen center as [lat, lon]
+ * @param props.radius radius in meters of the circle around the center
+ * @param props.geofence geofence to draw instead of the circle
+ * @param props.onPick called with the position clicked on the map
  * @param props.height height of the map in pixels
  * @returns the map
  */

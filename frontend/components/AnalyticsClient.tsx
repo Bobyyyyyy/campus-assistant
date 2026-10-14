@@ -42,9 +42,8 @@ const HeatmapMap = dynamic(() => import("./HeatmapMap"), {
 });
 
 /**
- * Spatial analytics page: heatmap of the geolocated events (filters: category, event type, dates)
- * and list of the dense areas found with DBSCAN, whose distance (eps) and minimum number of events can be set.
- * Events that belong to no dense area are counted as isolated. The list shows the 10 largest areas.
+ * Spatial analytics page. Shows a heatmap of where the events happen and lists the dense areas found with DBSCAN.
+ * Events outside any area are counted as isolated.
  * @returns the page content
  */
 export default function AnalyticsClient() {
