@@ -27,8 +27,7 @@ import ScreenHeader from "../src/components/ScreenHeader";
 
 /**
  * Geofences screen: lists the user's areas (circles or polygons) and lets them
- * create new ones by drawing on the map, optionally linked to a PoI, or delete
- * existing ones. The list is cached offline, and the same cache is read by the
+ * create new ones by drawing on the map The list is cached offline, and the same cache is read by the
  * notification center to detect entry/exit events and by the map to draw the areas.
  */
 
@@ -88,7 +87,7 @@ export default function GeofencesScreen() {
           saveCache(GEOFENCE_CACHE_KEY, data);
         })
         .catch(async (err) => {
-          console.log("Failed to load geofences, falling back to cache:", err);
+          console.warn("Failed to load geofences, falling back to cache:", err);
           const cached = await loadCache<Geofence[]>(GEOFENCE_CACHE_KEY);
           if (cached) setGeofences(cached.data);
         })
@@ -178,8 +177,8 @@ export default function GeofencesScreen() {
       saveCache(GEOFENCE_CACHE_KEY, updated);
       setCreating(false);
       resetForm();
-    } catch (err: any) {
-      setFormError(err.message);
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : String(err));
     } finally {
       setSaving(false);
     }

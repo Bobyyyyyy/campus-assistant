@@ -32,6 +32,7 @@ class POIUpdate(BaseModel):
 
 @router.get("/getall")
 def get_all_pois(db: Session = Depends(get_db)):
+    """All the PoIs,"""
     query = text("""
         SELECT id, name, category, address, hidden, hours,
                ST_Y(geom::geometry) AS lat,
@@ -47,6 +48,7 @@ def get_pois_by_category(
     category: str = Query(..., description="Category keyword to filter by"),
     db: Session = Depends(get_db),
 ):
+    """PoIs whose category contains the given keyword."""
     query = text("""
         SELECT id, name, category, address, hidden,
                ST_Y(geom::geometry) AS lat,
@@ -64,6 +66,7 @@ def get_pois_by_name(
     name: str = Query(..., description="Name to filter by"),
     db: Session = Depends(get_db),
 ):
+    """PoIs whose name contains the given text (case-insensitive)."""
     query = text("""
         SELECT id, name, category, address, hidden,
                ST_Y(geom::geometry) AS lat,
@@ -88,8 +91,6 @@ def poi_nearby(
     Return nearby POIs ranked by relevance.
     Relevance tiers (in order): preferred category first, then open POIs,
     then by ascending distance.
-    With geofence_id the POIs are the ones inside the geofence (ST_Covers) and the distance
-    is measured from its center.
     """
     if geofence_id is not None:
         if db.query(Geofence).filter(Geofence.id == geofence_id).first() is None:
@@ -154,6 +155,7 @@ def poi_nearby(
 
 @router.post("/")
 def create_poi(payload: POICreate, db: Session = Depends(get_db)):
+    """Create a PoI from its coordinates and metadata; the position is stored as a PostGIS point."""
     poi = POI(
         name=payload.name,
         category=payload.category,
@@ -170,6 +172,7 @@ def create_poi(payload: POICreate, db: Session = Depends(get_db)):
 
 @router.put("/{poi_id}")
 def update_poi(poi_id: int, payload: POIUpdate, db: Session = Depends(get_db)):
+    """Update the given fields of a PoI; the position changes only if both lat and lon are given."""
     poi = db.query(POI).filter(POI.id == poi_id).first()
     if poi is None:
         raise HTTPException(status_code=404, detail="POI not found")
@@ -195,6 +198,7 @@ def update_poi(poi_id: int, payload: POIUpdate, db: Session = Depends(get_db)):
 
 @router.delete("/{poi_id}")
 def delete_poi(poi_id: int, db: Session = Depends(get_db)):
+    """Delete a PoI; the request is refused (409) if other data still refers to it."""
     poi = db.query(POI).filter(POI.id == poi_id).first()
     if poi is None:
         raise HTTPException(status_code=404, detail="POI not found")
@@ -213,6 +217,7 @@ def delete_poi(poi_id: int, db: Session = Depends(get_db)):
 
 @router.get("/{poi_id}")
 def get_poi(poi_id: int, db: Session = Depends(get_db)):
+    """Detail of a PoI with its opening hours."""
     query = text("""
         SELECT id, name, category, address, hours, hidden,
                ST_Y(geom::geometry) AS lat,

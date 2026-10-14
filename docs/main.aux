@@ -3,9 +3,9 @@
 \@writefile{toc}{\contentsline {section}{\numberline {II}Project's Architecture}{1}{}\protected@file@percent }
 \newlabel{sec:arch}{{II}{1}{}{}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-A}}Overview}{1}{}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-B}}Code Organization}{1}{}\protected@file@percent }
 \@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Architecture of the platform.}}{1}{}\protected@file@percent }
 \newlabel{fig:arch}{{1}{1}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-B}}Code Organization}{1}{}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-C}}Data Model}{1}{}\protected@file@percent }
 \@writefile{lot}{\contentsline {table}{\numberline {I}{\ignorespaces PoIs in the database, by category.}}{2}{}\protected@file@percent }
 \newlabel{tab:dataset}{{I}{2}{}{}{}}
@@ -22,19 +22,17 @@
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-C}}Contextual Notifications}{2}{}\protected@file@percent }
 \newlabel{sec:notif}{{\mbox  {III-C}}{2}{}{}{}}
 \@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {III-C}1}Notification Center}{2}{}\protected@file@percent }
-\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Screens of the mobile app: (a) map with the PoIs by category and the \emph  {Open now} filter, (b) nearby services ranked by relevance, with the reason and the opening state, (c) agenda, (d) real or simulated position and privacy level, (e) history of the suggestions with feedback.}}{3}{}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Screens of the mobile app: (a) map with the PoIs by category and the \emph  {Open now} filter, (b) agenda with the warning that the user might be late, (c) real or simulated position and privacy level, (d) history of the suggestions with feedback. The nearby services are shown in Fig.~\ref {fig:context}.}}{3}{}\protected@file@percent }
 \newlabel{fig:mobile}{{2}{3}{}{}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Nearby services from the same position with a different preferred category: (a) UniBo, (b) Food. Preferred services are marked and listed first.}}{3}{}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Nearby services from the same position: (a) without a preferred category, the open services are ordered by distance; (b) with \emph  {Food} as preferred category, the preferred services are marked and listed first.}}{3}{}\protected@file@percent }
 \newlabel{fig:context}{{3}{3}{}{}{}}
-\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {III-C}2}Notification Rules}{3}{}\protected@file@percent }
 \@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces In-app banner of a proximity notification: the rule that generated it (nearby open service) and the distance are written in the message.}}{3}{}\protected@file@percent }
 \newlabel{fig:notif}{{4}{3}{}{}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-D}}Geofencing}{3}{}\protected@file@percent }
-\newlabel{sec:geofence}{{\mbox  {III-D}}{3}{}{}{}}
-\citation{andres2013}
-\citation{dwork2006}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {III-C}2}Notification Rules}{3}{}\protected@file@percent }
 \@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Creation of a polygonal geofence: the vertices are added by tapping the map and the area can be linked to a PoI.}}{4}{}\protected@file@percent }
 \newlabel{fig:geofence}{{5}{4}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-D}}Geofencing}{4}{}\protected@file@percent }
+\newlabel{sec:geofence}{{\mbox  {III-D}}{4}{}{}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-E}}Agenda, History and Feedback}{4}{}\protected@file@percent }
 \newlabel{sec:agenda}{{\mbox  {III-E}}{4}{}{}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-F}}Offline Support}{4}{}\protected@file@percent }
@@ -42,26 +40,16 @@
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-G}}Location Privacy}{4}{}\protected@file@percent }
 \newlabel{sec:privacy}{{\mbox  {III-G}}{4}{}{}{}}
 \@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {III-G}1}Technique}{4}{}\protected@file@percent }
-\citation{andres2013}
-\citation{gruteser2003}
-\citation{beresford2003}
-\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces Screens of the web dashboard: (a) aggregate statistics with the reason of the suggestions, (b) spatial analytics with the heatmap of the notifications and the most frequent areas.}}{5}{}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces Screens of the web dashboard: (a) aggregate statistics, with the events by hour of the day and the feedback of the users, (b) spatial analytics with the heatmap and the dense areas found with DBSCAN, (c) event log, filtered by feedback. The data shown is synthetic, generated for the demonstration.}}{5}{}\protected@file@percent }
 \newlabel{fig:dash}{{6}{5}{}{}{}}
-\bibcite{dey2001}{1}
-\bibcite{andres2013}{2}
-\bibcite{dwork2006}{3}
 \@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {III-G}2}Other Techniques}{6}{}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsubsection}{\numberline {\mbox  {III-G}3}Repeated Queries}{6}{}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-H}}Web Dashboard}{6}{}\protected@file@percent }
 \newlabel{sec:dash}{{\mbox  {III-H}}{6}{}{}{}}
 \@writefile{lot}{\contentsline {table}{\numberline {III}{\ignorespaces Privacy levels and measured effect (15\,000 samples per level).}}{6}{}\protected@file@percent }
 \newlabel{tab:eval}{{III}{6}{}{}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {7}{\ignorespaces Privacy versus quality-of-service trade-off of the four levels.}}{6}{}\protected@file@percent }
-\newlabel{fig:tradeoff}{{7}{6}{}{}{}}
 \@writefile{toc}{\contentsline {section}{\numberline {IV}Results}{6}{}\protected@file@percent }
 \newlabel{sec:results}{{IV}{6}{}{}{}}
-\@writefile{toc}{\contentsline {section}{References}{6}{}\protected@file@percent }
-\bibcite{gruteser2003}{4}
-\bibcite{beresford2003}{5}
-\bibcite{ester1996}{6}
+\@writefile{lof}{\contentsline {figure}{\numberline {7}{\ignorespaces Privacy versus quality-of-service trade-off of the four levels.}}{7}{}\protected@file@percent }
+\newlabel{fig:tradeoff}{{7}{7}{}{}{}}
 \gdef \@abspage@last{7}

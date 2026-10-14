@@ -12,6 +12,13 @@ const PRIVACY_LEVEL_KEY = "privacyLevel";
 const GPS_TIMEOUT_MS = 20000;
 const LAST_KNOWN_MAX_AGE_MS = 5 * 60 * 1000;
 
+/**
+ * Rejects a promise that does not settle in time.
+ * @param promise the promise to wait for
+ * @param ms maximum wait in milliseconds
+ * @param message message of the error raised when the time runs out
+ * @returns a promise that behaves as the given one, or rejects after ms milliseconds
+ */
 function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
   return Promise.race([
     promise,
@@ -83,9 +90,7 @@ export async function setPrivacyLevel(level: PrivacyLevel): Promise<void> {
 
 /**
  * The true position of the user: the simulated point when that mode is active,
- * otherwise the real GPS position. It is meant for decisions taken on the device
- * (distances, geofences, proximity, offline ranking) and must never be sent to
- * the back-end as it is: pass it through protectLocation() first.
+ * otherwise the real GPS position.
  * @returns the true (simulated or real) position of the user
  */
 export async function getCurrentLocation(): Promise<Coords> {
@@ -114,9 +119,8 @@ export async function getCurrentLocation(): Promise<Coords> {
 }
 
 /**
- * Applies the configured location-privacy level (planar Laplace perturbation)
- * to a position. Every position of the user that leaves the device (nearby
- * query, logged events) goes through this function. A fresh noise sample is
+ * Applies the configured location-privacy level
+ * to a position. Every position of the user that leaves the device goes through this function. A fresh noise sample is
  * drawn at each call.
  * @param position the true position to protect
  * @returns the perturbed position, or the same one when the level is off

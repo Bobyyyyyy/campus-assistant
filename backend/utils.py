@@ -9,7 +9,7 @@ DAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 CAMPUS_TZ = ZoneInfo("Europe/Rome")
 
 def is_open_now(hours: dict | None, now: datetime | None = None) -> bool:
-
+    """Tell whether a PoI is open at the given time (default: now at the campus). No hours means always open."""
     if hours is None:
         return True
 

@@ -21,7 +21,7 @@ import LoadingView from "../src/components/LoadingView";
 import ScreenHeader from "../src/components/ScreenHeader";
 
 /**
- * Location settings screen (dev tools): switches between real and simulated
+ * Location settings screen: switches between real and simulated
  * position, lets the user move the simulated point by tapping the map, and
  * configures the location-privacy level, showing the real and the perturbed
  * position side by side.
@@ -42,8 +42,7 @@ const DEFAULT_REGION = {
 };
 
 /**
- * Screen component: loads the saved mode, simulated point and privacy level,
- * then renders the controls and the preview map.
+ * Screen component
  */
 export default function LocationSettingsScreen() {
   const [mode, setMode] = useState<LocationMode>("real");
@@ -71,7 +70,7 @@ export default function LocationSettingsScreen() {
 
   /**
    * Draws a fresh perturbation sample for the preview map: reads the true
-   * position and applies the Laplace noise of the given level (no noise if off).
+   * position and applies the Laplace noise of the given level.
    * @param level privacy level used to compute the protected position
    */
   async function refreshPrivacyPreview(level: PrivacyLevel) {
@@ -81,8 +80,8 @@ export default function LocationSettingsScreen() {
       setPreviewError(null);
       const epsilon = epsilonForLevel(level);
       setPreviewProtected(epsilon === null ? null : laplacePerturb(raw.lat, raw.lon, epsilon));
-    } catch (err: any) {
-      setPreviewError(err.message);
+    } catch (err) {
+      setPreviewError(err instanceof Error ? err.message : String(err));
     }
   }
 
@@ -139,7 +138,7 @@ export default function LocationSettingsScreen() {
       await setSimulatedLocation(coords.lat, coords.lon);
       triggerNotificationCheck();
     } catch (err) {
-      console.log("Failed to read real position:", err);
+      console.warn("Failed to read real position:", err);
     }
   }
 
@@ -181,9 +180,7 @@ export default function LocationSettingsScreen() {
 
       <Text style={styles.sectionTitle}>Location-aware privacy</Text>
       <Text style={styles.hint}>
-        Geo-indistinguishability perturbation (planar Laplace): adds random noise to the position
-        every time it is sent to the server (nearby services query and logged events). Decisions
-        taken on the device keep using the exact position. The higher the level, the stronger the
+        Adds random noise to the position every time it is sent to the server.The higher the level, the stronger the
         protection but the less accurate the suggestions from the server.
       </Text>
 

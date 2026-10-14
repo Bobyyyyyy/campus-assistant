@@ -186,7 +186,7 @@ export async function setEventFeedback(
 /**
  * 
  * @param id identifier of the PoI
- * @returns PoI of interest with the given identifier
+ * @returns the PoI with the given identifier
  */
 export async function getPOI(id: string): Promise<POIDetail> {
   const res = await fetch(`${API_BASE}/poi/${id}`);
@@ -252,7 +252,7 @@ export async function updatePreferredCategory(userId: string, category: string |
 /**
  * 
  * @param lat latitude of the current position
- * @param lon longitute of the current position
+ * @param lon longitude of the current position
  * @param preferredCategory preferred category of the user
  * @returns list of nearby PoIs
  */

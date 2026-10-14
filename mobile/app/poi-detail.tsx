@@ -17,14 +17,19 @@ const DAYS: { key: string; label: string }[] = [
   { key: "sun", label: "Sunday" },
 ];
 
-/*
-* Transoforms open slots in a readable and printable format 
-*/
+/**
+ * Formats the opening slots of a day as text.
+ * @param slots list of [open, close] times of the day, if any
+ * @returns "Closed" without slots, otherwise e.g. "08:30–14:00, 15:00–18:00"
+ */
 function formatSlots(slots: [string, string][] | undefined): string {
   if (!slots || slots.length === 0) return "Closed";
   return slots.map(([open, close]) => `${open}–${close}`).join(", ");
 }
 
+/**
+ * PoI detail screen
+ */
 export default function PoiDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [poi, setPoi] = useState<POIDetail | null>(null);

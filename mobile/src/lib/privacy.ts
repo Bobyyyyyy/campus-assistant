@@ -1,31 +1,29 @@
 const METERS_PER_DEGREE_LAT = 111320;
 
+const SENSITIVITY = 1; // maximum change of the output when the input changes by one meter
+
 /**
- * Inverts the planar-Laplace radial CDF, F(r) = 1 - (1 + eps*r) * e^(-eps*r),
- * via bisection instead of the closed-form Lambert W_-1 solution, same distribution, no special
- * functions needed, and plenty precise for meter-scale noise.
+ * Samples the absolute value of a Laplace variable.
+ * @param b scale of the Laplace distribution
+ * @returns a non-negative number
  */
-function sampleLaplaceRadius(epsilon: number, p: number): number {
-  const cdf = (r: number) => 1 - (1 + epsilon * r) * Math.exp(-epsilon * r);
-
-  let hi = 1;
-  while (cdf(hi) < p && hi < 1e7) hi *= 2;
-
-  let lo = 0;
-  for (let i = 0; i < 40; i++) {
-    const mid = (lo + hi) / 2;
-    if (cdf(mid) < p) lo = mid;
-    else hi = mid;
-  }
-  return (lo + hi) / 2;
+function sampleAbsLaplace(b: number): number {
+  const u = 1 - Math.random(); 
+  return -b * Math.log(u);
 }
 
 /**
- * Geo-indistinguishability (planar Laplace) perturbation: draws noise from
- * the 2D Laplace distribution parameterized by epsilon (in 1/meters).
- * Smaller epsilon = more noise = stronger privacy, weaker precision.
- * Formally: for two points within radius r of each other, the perturbed
- * output distributions differ by at most a factor e^(epsilon*r).
+ * Samples the distance of the planar-Laplace noise from the true position.
+ * @param epsilon privacy parameter in 1/meters
+ * @returns a distance in meters
+ */
+function sampleLaplaceRadius(epsilon: number): number {
+  const b = SENSITIVITY / epsilon;
+  return sampleAbsLaplace(b) + sampleAbsLaplace(b);
+}
+
+/**
+ * Geo-indistinguishability (planar Laplace) perturbation
  */
 export function laplacePerturb(
   lat: number,
@@ -33,7 +31,7 @@ export function laplacePerturb(
   epsilon: number
 ): { lat: number; lon: number } {
   const theta = Math.random() * 2 * Math.PI;
-  const r = sampleLaplaceRadius(epsilon, Math.random());
+  const r = sampleLaplaceRadius(epsilon);
 
   const dLat = (r * Math.cos(theta)) / METERS_PER_DEGREE_LAT;
   const metersPerDegreeLon = METERS_PER_DEGREE_LAT * Math.cos((lat * Math.PI) / 180);
@@ -45,10 +43,7 @@ export function laplacePerturb(
 export type PrivacyLevel = "off" | "low" | "medium" | "high";
 
 /**
- * epsilon in 1/meters. Chosen so the median displacement (r solving
- * (1+eps*r)*e^(-eps*r) = 0.5, i.e. r ~= 1.678/epsilon) is roughly readable
- * on a campus map. Verified empirically (20k samples): low -> ~50m median,
- * medium -> ~168m, high -> ~503m.
+ * epsilon in 1/meters. 
  */
 export const PRIVACY_LEVEL_EPSILON: Record<Exclude<PrivacyLevel, "off">, number> = {
   low: 1 / 30, // median displacement ~50 m
@@ -56,6 +51,11 @@ export const PRIVACY_LEVEL_EPSILON: Record<Exclude<PrivacyLevel, "off">, number>
   high: 1 / 300, // ~503 m
 };
 
+/**
+ * Epsilon of a privacy level.
+ * @param level the privacy level chosen by the user
+ * @returns epsilon in 1/meters, or null when the level is off (no noise)
+ */
 export function epsilonForLevel(level: PrivacyLevel): number | null {
   if (level === "off") return null;
   return PRIVACY_LEVEL_EPSILON[level];

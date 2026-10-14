@@ -7,7 +7,7 @@ const PREF_CATEGORY_KEY = "preferredCategory";
 
 /**
  * 
- * @returns an user name and ID if saved in AsyncStorage
+ * @returns the user name and ID if saved in AsyncStorage
  */
 export async function getSavedUser(): Promise<{ id: string; name: string } | null> {
   const id = await AsyncStorage.getItem(USER_ID_KEY);
@@ -18,9 +18,7 @@ export async function getSavedUser(): Promise<{ id: string; name: string } | nul
 
 
 /**
- * Returns the saved user after checking that the server still knows it. If the server answers that the user does
- * not exist (e.g. the database was recreated), the local data is deleted so that the app asks to register again.
- * If the server cannot be reached the saved user is kept, to let the app work offline.
+ * Returns the saved user after checking that the server still knows it.
  * @returns the user name and ID, or null if there is no valid user
  */
 export async function getVerifiedUser(): Promise<{ id: string; name: string } | null> {
@@ -33,7 +31,6 @@ export async function getVerifiedUser(): Promise<{ id: string; name: string } | 
       return null;
     }
   } catch {
-    // offline or server error: keep the saved user
   }
   return user;
 }
@@ -52,8 +49,7 @@ export async function registerUser(name: string): Promise<{ id: string; name: st
 
 
 /**
- * Deletes everything the app keeps on the device: the user, the preferences, the location settings
- * and the offline cache (PoIs and geofences), so that the next user starts from scratch.
+ * Deletes everything the app keeps on the device
  */
 export async function clearAllLocalData(): Promise<void> {
   await AsyncStorage.clear();

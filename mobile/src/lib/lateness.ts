@@ -1,8 +1,7 @@
 const WALKING_SPEED_M_PER_MIN = 80; // about 4.8 km/h
-const DETOUR_FACTOR = 1.3; // the straight line is shorter than the real path
-const LATE_WINDOW_MIN = 30; // "late" is only evaluated in the last 30 minutes before the start
+const DETOUR_FACTOR = 1.3;
+const LATE_WINDOW_MIN = 30; 
 
-/** Minutes before the start of an event at which a reminder is sent. */
 export const REMINDER_THRESHOLDS_MIN = [30, 15, 10, 5];
 
 /**
@@ -26,11 +25,11 @@ export function isRunningLate(distanceM: number, minutesLeft: number): boolean {
 
 /**
  * Decides whether a notification must be sent for the next calendar event. A reminder is sent when a
- * threshold (30, 15, 10, 5 minutes) is crossed, and a late alert is sent once, as soon as the user cannot
- * reach the venue in time within the last 30 minutes. Thresholds that were skipped (e.g. a check was
- * missed, or the app was opened late) are not sent one after the other: only the most recent one counts.
+ * threshold is crossed, and a late alert is sent once, as soon as the user cannot
+ * reach the venue in time within the last 30 minutes. Thresholds that were skipped are not sent one after the other:
+ * only the most recent one counts.
  * @param eventId identifier of the event
- * @param minutesLeft minutes left before the start (can be fractional)
+ * @param minutesLeft minutes left before the start 
  * @param distanceM distance from the venue in meters, or null if the event has no venue
  * @param notified keys already notified, updated when a notification is due
  * @returns null if nothing is due, otherwise whether the user is late and the walking time

@@ -21,6 +21,10 @@ const FEEDBACK_OPTIONS: { value: Feedback; icon: keyof typeof MaterialIcons.glyp
   { value: "ignored", icon: "visibility-off", label: "Ignored", color: "#888" },
 ];
 
+/**
+ * History screen: lists the events of the user (suggestions shown, PoIs opened, notifications) with their reason,
+ * and lets the user give a feedback (useful, not useful, saved, ignored) to each of them.
+ */
 export default function HistoryScreen() {
   const [entries, setEntries] = useState<HistoryEntry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -42,6 +46,11 @@ export default function HistoryScreen() {
       .finally(() => setLoading(false));
   }, []);
 
+  /**
+   * Sets or clears the feedback of an event: the list is updated at once and restored if the server refuses it.
+   * @param entry the event to rate
+   * @param value the chosen feedback; choosing the current one clears it
+   */
   function handleFeedback(entry: HistoryEntry, value: Feedback) {
     const next = entry.feedback === value ? null : value;
     setEntries((prev) => prev.map((e) => (e.id === entry.id ? { ...e, feedback: next } : e)));
