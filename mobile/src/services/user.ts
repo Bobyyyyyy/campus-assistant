@@ -1,5 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { createUser, postEvent, type EventType } from "./api";
+import { createUser, postEvent, userExists, type EventType } from "./api";
 
 const USER_ID_KEY = "userId";
 const USER_NAME_KEY = "userName";
@@ -16,6 +16,27 @@ export async function getSavedUser(): Promise<{ id: string; name: string } | nul
   return { id, name };
 }
 
+
+/**
+ * Returns the saved user after checking that the server still knows it. If the server answers that the user does
+ * not exist (e.g. the database was recreated), the local data is deleted so that the app asks to register again.
+ * If the server cannot be reached the saved user is kept, to let the app work offline.
+ * @returns the user name and ID, or null if there is no valid user
+ */
+export async function getVerifiedUser(): Promise<{ id: string; name: string } | null> {
+  const user = await getSavedUser();
+  if (!user) return null;
+
+  try {
+    if (!(await userExists(user.id))) {
+      await clearAllLocalData();
+      return null;
+    }
+  } catch {
+    // offline or server error: keep the saved user
+  }
+  return user;
+}
 
 /**
  * 
@@ -87,4 +108,4 @@ export function logEvent(input: LogEventInput): void {
       });
     })
     .catch((err) => console.warn("Failed to log event:", err));
-}
+} 

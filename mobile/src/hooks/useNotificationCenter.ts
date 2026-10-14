@@ -21,7 +21,7 @@ import { registerNotificationTrigger } from "../services/notificationTrigger";
 
 const POI_CACHE_KEY = "pois";
 const GEOFENCE_CACHE_KEY = "geofences";
-const TICK_INTERVAL_MS = 10000; // lower (e.g. 20000) to speed up manual testing
+const TICK_INTERVAL_MS = 600000; // lower (e.g. 20000) to speed up manual testing
 const PROXIMITY_RADIUS_M = 1000;
 const AUTO_DISMISS_MS = 8000;
 
@@ -139,7 +139,7 @@ export function useNotificationCenter() {
 
       const previouslyInside = insideGeofences.current;
       insideGeofences.current = nowInside;
-      if (!previouslyInside) return; // first run: just record the baseline
+      if (!previouslyInside) return; 
 
       for (const g of cached.data) {
         const wasInside = previouslyInside.has(g.id);

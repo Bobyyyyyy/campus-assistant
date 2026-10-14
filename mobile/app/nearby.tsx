@@ -75,13 +75,10 @@ export default function NearbyScreen() {
   useEffect(() => {
     (async () => {
       try {
-        // `local` is used for on-device computations (offline ranking), `sent` is
-        // what leaves the device: the nearby query and the logged events.
         let local: Coords;
         let sent: Coords;
 
         if (lat && lon) {
-          // Venue of an event, not the user's position: nothing to protect.
           local = { lat: Number(lat), lon: Number(lon) };
           sent = local;
         } else {

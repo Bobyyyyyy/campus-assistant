@@ -105,8 +105,6 @@ export async function getCurrentLocation(): Promise<Coords> {
     return { lat: lastKnown.coords.latitude, lon: lastKnown.coords.longitude };
   }
 
-  // getCurrentPositionAsync has no built-in timeout: on a simulator/emulator
-  // with no GPS fix it can hang forever, freezing any UI awaiting it.
   const loc = await withTimeout(
     Location.getCurrentPositionAsync({}),
     GPS_TIMEOUT_MS,

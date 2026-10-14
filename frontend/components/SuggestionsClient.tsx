@@ -148,7 +148,7 @@ export default function SuggestionsClient() {
               <option value="">Posizione sulla mappa</option>
               {geofences.map((g) => (
                 <option key={g.id} value={g.id}>
-                  Geofence: {g.name} ({g.shape === "circle" ? "cerchio" : "poligono"})
+                  Geofence: {g.name} ({g.shape === "circle" ? "cerchio" : "poligono"}){g.user_name ? ` - ${g.user_name}` : ""}
                 </option>
               ))}
             </select>

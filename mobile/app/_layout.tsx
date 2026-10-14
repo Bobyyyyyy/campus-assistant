@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { Stack, useRouter } from "expo-router";
 import { MaterialIcons } from "@expo/vector-icons";
-import { getSavedUser } from "../src/services/user";
+import { getVerifiedUser } from "../src/services/user";
 import { useNotificationCenter } from "../src/hooks/useNotificationCenter";
 import LoadingView from "../src/components/LoadingView";
 
@@ -46,9 +46,9 @@ export default function RootLayout() {
   const { notification, dismiss } = useNotificationCenter();
 
   useEffect(() => {
-    getSavedUser()
+    getVerifiedUser()
       .then((user) => setHasUser(user !== null))
-      .catch((err) => console.log("getSavedUser ERROR:", err))
+      .catch((err) => console.log("getVerifiedUser ERROR:", err))
       .finally(() => setChecking(false));
   }, []);
 

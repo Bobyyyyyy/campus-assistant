@@ -381,6 +381,8 @@ export async function getEventClusters(filters: ClusterFilters = {}): Promise<Cl
 
 export type Geofence = {
   id: number;
+  user_id: string;
+  user_name: string | null;
   name: string;
   poi_id: number | null;
   shape: "circle" | "polygon";
@@ -391,7 +393,7 @@ export type Geofence = {
 };
 
 /**
- * Fetches the geofences defined from the app, shared by all the users
+ * Fetches the geofences defined from the app by all the users, with the name of the owner
  * @returns the list of geofences (circles with center and radius, polygons with their [lat, lon] points)
  */
 export async function getGeofences(): Promise<Geofence[]> {

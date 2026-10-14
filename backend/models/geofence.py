@@ -7,6 +7,7 @@ class Geofence(Base):
     __tablename__ = "geofences"
 
     id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)  # owner of the geofence
     name = Column(String, nullable=False)
     poi_id = Column(Integer, ForeignKey("poi.id", ondelete="SET NULL"), nullable=True)
     shape = Column(String, nullable=False)  # "circle" | "polygon"

@@ -131,7 +131,6 @@ def poi_nearby(
     for r in rows:
         d = dict(r)
         d["open_now"] = is_open_now(r["hours"])
-        # Is this POI in the user's preferred category?
         d["is_preferred"] = (
             preferred_category is not None and r["category"] == preferred_category
         )
@@ -145,11 +144,10 @@ def poi_nearby(
         d["reason"] = reasons[0] 
         results.append(d)
 
-    # Three-tier ordering: preferred first, then open, then by distance
     results.sort(key=lambda p: (
-        not p["is_preferred"],   # preferred category first
-        not p["open_now"],       # open before closed
-        p["distance_m"],         # nearest first
+        not p["is_preferred"],   
+        not p["open_now"],       
+        p["distance_m"],         
     ))
 
     return results

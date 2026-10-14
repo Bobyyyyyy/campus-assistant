@@ -24,7 +24,6 @@ export default function PoiPicker({ selected, onSelect }: Props) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<POI[]>([]);
 
-  // Debounced search: waits for the user to stop typing before calling the backend.
   useEffect(() => {
     const trimmed = query.trim();
     if (trimmed.length === 0) {

@@ -305,7 +305,7 @@ Section~\ref{sec:geofence}.
 \subsection{Geofencing}\label{sec:geofence}
 Areas associated with buildings or services are defined from the app. An area is either a
 \emph{circle} or a \emph{polygon}, drawn by tapping the map, with an optional link to a PoI.
-Areas are stored in the back-end, shared by all the users, and cached on the device.
+Each area belongs to the user who creates it; areas are stored in the back-end and cached on the device.
 Membership is computed on the device: for a circle, by comparing the
 Haversine distance from the center with the radius; for a polygon, with the ray-casting
 point-in-polygon test. We keep this check on the device because it needs the exact
